@@ -2,6 +2,19 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — CSS Finder tarama modu: soru-cevap ve plan
+
+Kullanıcı: iki frekans arasında app'te verilen adımlarla tarama, sinyal gelenin tonunu çözme; `F` panelinin okunaklı olması. Yalnızca inceleme ve plan yapıldı: [CSS_FINDER_SCAN_PLAN.md](CSS_FINDER_SCAN_PLAN.md).
+- İnceleme: overlay API'de frekans değiştiren bir servis yok. Spectrum3D bunu REG_38/39 + REG_30 ile yapıyor ve aralığı VFO'nun RF yolu tarafında (280 MHz sınırı, 630–840 MHz boşluğu) tutuyor. CSS Finder da aynı kısıta uyacak.
+- Kararlar:
+  - Aralık tuşla girilecek (kHz rakamları).
+  - Adımlar 5 / 6.25 / 10 / 12.5 / 25 kHz.
+  - Sinyalde durup bitince devam edilecek.
+  - Atla + oturum boyunca kilitle; `0` mini menü, `3` atla, `9` kilitle.
+  - VFO'ya frekans + ton yazılacak.
+  - Panel büyük fontlu ve sayfalı olacak; metinler İngilizce.
+- Boyut riski: ~1.35 KB ek iş ve 1280 B boş alan var. Önlem olarak metinler asset alanına taşınacak.
+
 ## 2026-12-07 — CSS Finder ikiye ayrıldı: CSS Finder RL
 
 Kullanıcı: "bu sürümü CSSFinderRL olarak çevirelim, sonra röle kısmını uygulamadan çıkartalım ve CSS Finder'ı oradan devam ettirelim." Commit'lenmedi.

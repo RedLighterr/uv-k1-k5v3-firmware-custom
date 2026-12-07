@@ -20,6 +20,11 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [ ] DCS'li bir sinyal: `D023N` + `= D047I`
   - [ ] `MENU` (RX+TX) ve `*` (sadece TX) → ana ekranda VFO'nun tonu doğru mu
   - [ ] `1` hoparlör, `2` temizle, UP/DOWN seçim (K1: LEFT/RIGHT)
+- [ ] **CSS Finder tarama modu + okunur panel** — plan: [CSS_FINDER_SCAN_PLAN.md](CSS_FINDER_SCAN_PLAN.md)
+  - [ ] Faz 1: asset altyapısı + sayfalı büyük fontlu panel
+  - [ ] Faz 2: mini menü (`0`) + aralık ekranı + config
+  - [ ] Faz 3: tarama motoru (dur/devam, `3` atla, `9` kilitle, listede frekans, VFO'ya frekans + ton)
+  - [ ] Faz 4: cihazda bekleme süresi ayarı + README
 - [~] **CSS Finder RL** (CSS Finder + röle tetik testi) — 3732 B; kalan cihaz testleri:
   - [ ] **Röle tetik testi:** önce ikinci telsizde CSS Finder açıkken simplex'te ofset ayarlı test → yayında doğru ton var mı (MIC açık ve kapalı); sonra gerçek rölede `RPT OPEN` / `No reply`; `NO OFFSET` engeli; 10 s sınırı
   - [x] `CSS FIND RL` başlığı ve CSS Finder ile yan yana kurulum (kullanıcı: "çalışıyor", 2026-12-07)
