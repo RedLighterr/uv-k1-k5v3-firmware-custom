@@ -1,0 +1,139 @@
+# APRS Link — APRS RX + TX tek akışta (plan)
+
+Durum: **plan** (2026-12-07). Kod yazılmadı.
+
+## Sorun
+
+APRS alımı (APRS RX) ve gönderimi (APRS TX) iki ayrı overlay app. Beacon göndermek için RX'ten çıkıp menüden TX'i açmak, sonra tekrar RX'e dönmek gerekiyor.
+
+## Neden tek app'te birleştirilmiyor
+
+Derleme ölçümü (v6.3.0, `./compile-app.sh`):
+
+| App | Kod (B) | Boş (B) | Asset (B) |
+|---|---|---|---|
+| APRS RX | 3592 | 504 | 3832 / 3840 |
+| APRS TX | 3296 | 800 | 3229 |
+| APRS Edit | 3360 | 736 | 3702 |
+| APRS DIGI (RX+TX, sade ekran) | 3192 | 904 | 236 |
+| KISS TNC (RX+TX+USB, sade ekran) | 3620 | 476 | 339 |
+
+- RX ile TX'in toplam kodu ~6.9 KB; overlay 4096 B.
+- DIGI ve KISS TNC alma ile göndermeyi tek app'te yapıyor ama RX'in zengin ekranını (Mic-E çözme, 48 sembol bitmap'i, kaydırma, 5 paketlik geçmiş) taşımıyor.
+- Kararımız: zengin RX ekranı kalsın, **iki app handoff ile birbirine bağlansın**. Kullanıcı menüye hiç dönmez.
+
+## Kararlar (soru-cevap, 2026-12-07)
+
+| Konu | Karar |
+|---|---|
+| Yaklaşım | **Handoff köprüsü**: RX ve TX ayrı app'ler olarak kalır, otomatik geçiş yapar. |
+| Gönderimi tetikleme | **Yalnızca elle** (PTT/MENU) + **akıllı kanal erişimi**: kanalın boşalması beklenir, rastgele gecikme eklenir. Periyodik otomatik beacon **yok**. |
+| RX geçmişi | Korunmaz. Her gönderimden sonra RX boş başlar. |
+| Upstream app'ler | **Dokunulmaz.** Kopyalanır ve yeni adlar verilir. Orijinal APRS RX/TX/Edit yüklü kalabilir. |
+| TX'in rolü | **APRS Link merkezdir.** TX arka planda gönderip geri döner. TX'in ayar ekranına bir tuşla gidilir, EXIT ile Link'e dönülür. |
+| Kod bütçesi | RX'ten **hiçbir özellik çıkarılmaz.** Sığmazsa önce kod optimizasyonu yapılır, yine sığmazsa kullanıcıya sorulur. |
+| İsimler | **APRS Link** / **APRS Link TX** / **APRS Link Ed** (menü en fazla 13 karakter gösteriyor). |
+| Kanal hiç boşalmazsa | **Süresiz bekle** (`WAIT`); EXIT iptal eder. |
+| Link TX beacon zamanlayıcısı | **Kaldırılır.** |
+| Link TX ayar ekranında PTT/MENU | **Kalır**, kanal beklenmeden doğrudan gönderir (ayar denemesi için). |
+
+## Mimari
+
+```
+                  ┌──────── PTT / MENU ────────┐
+                  │  (kanal boşalana kadar     │
+                  │   bekle + rastgele gecikme)▼
+          ┌─[ APRS Link ]◄── SENT/DENIED ──[ APRS Link TX ]  (paketi gönder, ~1 s)
+          │   alım ekranı                     gönder modu
+          │
+          │ 0 tuşu                  EXIT ──► APRS Link
+          ▼
+    [ APRS Link TX ] ──── 0 ────► [ APRS Link Ed ]
+      ayar modu                     profil editörü
+      (seviye, twist, görünüm)      EXIT ──► APRS Link TX (ayar modu)
+```
+
+| Klasör | Kaynak | `APP_NAME` | Dosya |
+|---|---|---|---|
+| `App/apps/aprslink/` | `aprsrx/` kopyası | `APRS Link` | `APRSLink.app` |
+| `App/apps/aprslinktx/` | `aprstx/` kopyası | `APRS Link TX` | `APRSLinkTX.app` |
+| `App/apps/aprslinked/` | `aprsedit/` kopyası | `APRS Link Ed` | `APRSLinkEd.app` |
+| `App/apps/aprslink_profile.h` | `aprs_profile.h` kopyası | app adları `APRS Link*` | — |
+
+Profil (çağrı işareti, SSID, konum, yol, sembol, yorum) orijinalinde olduğu gibi **APRS Link TX'in asset alanında** durur. APRS Link Ed bu profili config proxy ile `APRS Link TX` adını hedefleyerek yazar (`gen_assets.py` içindeki `TARGET`). Orijinal APRS TX profiliyle bağı yoktur; ilk kurulumda profil Ed ile yeniden girilir.
+
+## Handoff protokolü (1 baytlık mesajlar, `aprslink_profile.h`)
+
+| Kimden → kime | Mesaj | Anlamı |
+|---|---|---|
+| Link → Link TX | `LINK_CMD_SEND` | Profildeki paketi gönder, sonucu Link'e döndür |
+| Link → Link TX | `LINK_CMD_SETTINGS` | Ayar ekranını aç; EXIT'te Link'e dön |
+| Link TX → Link | `LINK_RET_SENT` | Gönderildi |
+| Link TX → Link | `LINK_RET_DENIED`, + `tx_state` kodu | TX izni yok (frekans/kilit vb.) |
+| Link TX → Link | `LINK_RET_NOCALL` | Geçerli çağrı işareti yok |
+| Link TX → Link | `LINK_RET_NONE` | Ayar ekranından dönüş |
+| Link TX → Link Ed | `APRS_HANDOFF_EDIT_RETURN` (mevcut) | Ed'den çıkınca TX'e dön |
+| Link Ed → Link TX | mesajsız (mevcut) | TX ayar modunda açılır |
+
+Kurallar:
+- Link TX **her zaman** Link'e döner (`handoff("APRS Link", …)`). Link yüklü değilse `handoff` false döner ve TX menüye çıkar.
+- Loader her handoff'ta tuşların bırakılmasını bekler. PTT'ye **dokunup bırakmak** yeterli; basılı tutulursa gönderim bırakıldığında başlar.
+- Ardışık hızlı geçiş koruması (8 geçişte her biri 300 ms'den kısa) bizi etkilemez: gönderim ~1 s sürüyor.
+
+## APRS Link (RX kopyası) — değişiklikler
+
+1. **Tuşlar:** `MENU`/`PTT` gönderim isteği oluşturur. `0` Link TX'i ayar modunda açar. Diğer tuşlar (UP/DOWN, `*`, `1`, `2`, EXIT) aynen kalır.
+2. **Akıllı kanal erişimi** (APRS DIGI'deki yöntem, `aprsdigi_app.c:220,257,412`):
+   - İstek gelince durum `PENDING` olur ve durum çubuğunda `WAIT` kapsülü görünür.
+   - Her 50 ms'lik yönetim aralığında kanal kontrol edilir: dilimleyicilerden biri preamble ya da frame içindeyse (`busy()`) **veya** squelch açıksa (`REG_0C` bit 1), bekleme sayacı sıfırlanır.
+   - Kanal `100 + rand32() & 127` ms boyunca boş kalırsa `handoff("APRS Link TX", LINK_CMD_SEND)` çağrılır ve app çıkar.
+   - Zaman aşımı **yok**: kanal boşalana kadar süresiz beklenir ve `WAIT` görünür. EXIT isteği iptal eder; ikinci bir EXIT app'ten çıkar.
+   - SQL 0 ise squelch hep açık görünür; bu durumda yalnızca dilimleyici kontrolü kullanılır.
+3. **Dönüşte sonuç gösterimi:** Açılışta `handoff_read` ile sonuç okunur. Birkaç saniye boyunca durum çubuğunda `SENT`, `DENIED` ya da `NO CALL` kapsülü görünür.
+4. **Metinler kod içinde (rodata) tutulur.** Asset alanında yalnızca 8 B boş yer var.
+5. Tahmini ek kod: ~200–300 B (boş: 504 B). Sığmazsa önce optimizasyon yapılır (tek struct'ta state, ortak kapsül çizimi), yine sığmazsa kullanıcıya sorulur.
+
+## APRS Link TX (TX kopyası) — değişiklikler
+
+1. Açılışta `handoff_read` ile komut okunur:
+   - `LINK_CMD_SEND`: arayüz gösterilmeden (ya da yalnızca `TRANSMIT` ekranıyla) `send()` çalışır, sonuç koduyla `handoff("APRS Link", …)` çağrılır ve app çıkar.
+   - `LINK_CMD_SETTINGS` ya da mesaj yok: mevcut ekran açılır (seviye `1`, twist `2`, görünüm `*`, Ed'e geçiş `0`, kaydırma). EXIT ayarları kaydeder ve Link'e döner.
+2. **Beacon zamanlayıcısı (tuş 3) kaldırılır** (onaylandı). Periyodik beacon gerekirse orijinal APRS TX kullanılır.
+3. Ayar ekranında `PTT`/`MENU` ile doğrudan gönderim **kalır** (onaylandı): seviye/twist denemesi için kanal beklenmeden gönderilir, sonra ayar ekranında kalınır.
+4. Config'teki magic değeri değişir (orijinal TX ile karışmasın diye).
+
+## APRS Link Ed (Edit kopyası) — değişiklikler
+
+1. `gen_assets.py`: `TARGET = b"APRS Link TX"`.
+2. Dönüş hedefi `APRS Link TX` olur (`aprslink_profile.h` sabiti).
+3. Başka bir mantık değişmez.
+
+## Fazlar
+
+| Faz | İş | Bitti sayılma şartı |
+|---|---|---|
+| 0 | Üç klasörü kopyala, adları ve sabitleri değiştir, `aprslink_profile.h` oluştur | Üç app derlenir; davranış orijinalle aynı; orijinallerle yan yana kurulup çalışır |
+| 1 | Link TX: komut okuma, gönder-ve-dön, EXIT → Link, zamanlayıcıyı kaldırma | Derlenir, boyut ≤ 4096 |
+| 2 | Link: MENU/PTT/0, kanal erişimi, dönüş kapsülleri | Derlenir, boyut ≤ 4096, hiçbir özellik çıkmamış |
+| 3 | Cihaz testi (aşağıda) | Kontrol listesi geçer |
+| 4 | App README'leri, `notes/` güncellemeleri, sürüm 0.1 | — |
+
+## Test planı
+
+Önce yasal bir test frekansında, **en düşük güçte**; 144.800 MHz'e sonra geçilir.
+
+1. Kurulum: üç `.app` yüklenir. İlk açılışta Link TX → `0` → Link Ed ile profil girilir.
+2. Link'te PTT'ye dokun → `WAIT` → TX → `SENT` → Link dinlemeye devam eder.
+3. İkinci bir alıcıyla (orijinal APRS RX çalışan ikinci telsiz, FT3D ya da SDR + Direwolf) paketin çözüldüğü doğrulanır.
+4. Kanal meşgulken bas (başka bir istasyon yayındayken) → gönderim kanal boşalana kadar bekler.
+5. TX izni olmayan frekansta dene → `DENIED`, RX'e dönüş.
+6. Ayar zinciri: Link → `0` → TX ayarları → `0` → Ed → EXIT → TX → EXIT → Link.
+7. Gönderim sırasında RX'in kör kaldığı süre ölçülür (tahmin ~1.3–1.5 s: ~1 s paket + tuş bırakma bekleme + iki yükleme).
+
+## Riskler ve açık noktalar
+
+- Süresiz bekleme: squelch sürekli açık kalırsa (ör. SQL çok düşük ayarlanmışsa ya da yakında parazit varsa) gönderim hiç başlamaz. Kullanıcı bunu `WAIT` kapsülünden anlar ve EXIT ile iptal eder.
+- Kanal kontrolü Link'te yapılıyor, gönderim ise TX yüklendikten sonra başlıyor. Arada geçen sürede (~100 ms + yükleme) kanal yeniden dolabilir. DIGI ile aynı risk; kabul edilebilir.
+- `REG_0C` bit 1'in squelch durumunu gösterdiği DIGI'den alındı; Link'te ayrıca doğrulanacak.
+- Upstream güncellemesinde orijinal RX/TX/Edit'teki düzeltmelerin kopyalara elle taşınması gerekir. Kopya hangi upstream sürümünden alındıysa PROGRESS'e yazılır.
+- Fork public: app adında ya da kodda kişisel bilgi olmamasına dikkat edilir (çağrı işareti profildedir, kodda değil).

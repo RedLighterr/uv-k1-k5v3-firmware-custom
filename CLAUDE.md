@@ -83,4 +83,5 @@ Detaylar (yükleme, test) → [notes/WORKFLOW.md](notes/WORKFLOW.md).
 - [notes/TODO.md](notes/TODO.md) — yapılacaklar, fikir havuzu, bizim app listesi
 - [notes/OVERLAY_NOTLARI.md](notes/OVERLAY_NOTLARI.md) — overlay app teknik referansı
 - [notes/WORKFLOW.md](notes/WORKFLOW.md) — derleme / yükleme / test akışı
+- [notes/APRS_LINK_PLAN.md](notes/APRS_LINK_PLAN.md) — APRS RX+TX handoff köprüsü (APRS Link) planı ve kararları
 - [README.md](README.md) — upstream firmware'in kendi README'si (özellikler, sürüm notları)

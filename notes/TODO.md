@@ -6,7 +6,12 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 
 ## Şimdi
 
-- [~] `rssimeter` iskelet app'ini Docker'da derle (ilk `uvk1-uvk5v3` imaj build'i sürüyor)
+- [ ] **APRS Link** (RX+TX handoff köprüsü) — plan: [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md)
+  - [x] Açık soruları netleştir (2026-12-07: süresiz bekle, zamanlayıcı kaldırılır, ayar ekranında gönderim kalır)
+  - [ ] Faz 0: kopyala + yeniden adlandır (`aprslink`, `aprslinktx`, `aprslinked`, `aprslink_profile.h`)
+  - [ ] Faz 1: Link TX gönder-ve-dön
+  - [ ] Faz 2: Link tuşlar + kanal erişimi + sonuç kapsülleri
+  - [ ] Faz 3: cihaz testi
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -15,7 +20,6 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 
 - [ ] Hangi radyo aracını yapacağımıza karar ver (fikir havuzundan)
 - [ ] Kalibrasyon yedeği: UV Studio ile calibration dump al (yoksa) — **repo'ya koyma** (fork public)
-- [ ] Fork'ta varsayılan dalı `v6.3.0-work` yapmayı değerlendir (GitHub'da açınca bizim işimiz görünsün)
 
 ## Fikir havuzu (radyo araçları)
 
@@ -28,7 +32,8 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 
 | Klasör | Ad (`APP_NAME`) | Sürüm | Durum | Not |
 |---|---|---|---|---|
-| `App/apps/rssimeter` | RSSI Meter | 0.1 | iskelet, derleniyor | frekans + dBm + bar + peak; asset yok |
+| `App/apps/rssimeter` | RSSI Meter | 0.1 | derlendi (532 B), cihazda denenmedi | frekans + dBm + bar + peak; asset yok |
+| `App/apps/aprslink*` | APRS Link / Link TX / Link Ed | — | plan | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
 
 ## Tamamlanan
 
@@ -37,3 +42,4 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 - [x] `rssimeter` iskelet kaynakları (2026-12-07)
 - [x] CLAUDE.md + `notes/` doküman seti (2026-12-07)
 - [x] Public fork (`RedLighterr`) + push (2026-12-07)
+- [x] Fork'un varsayılan dalı → `v6.3.0-work` (2026-12-07)
