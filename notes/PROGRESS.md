@@ -2,6 +2,10 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-08 — FPS Test commit + push
+
+Kullanıcı: "fpstest'i de ayrı commit ile pushla". `App/apps/fpstest/` (kaynak, README, build) ayrı commit'le `origin`'e push'landı; yeniden derlendi: 1788 B, uyarı yok. TODO tablosundaki "cihazda denenmedi" düzeltildi (ölçümler 2026-12-07'de yapılmıştı).
+
 ## 2026-12-08 — Deep Delve commit + push
 
 Kullanıcı: "delve'yi de farklı commit ile pushlayabiliriz". `App/apps/delve/` (kaynak, `gen_assets.py`, README, host testleri `test/`) ayrı commit'le `origin`'e push'landı; build çıktıları `.gitignore`'da. Güncel `lib` ile yeniden derlendi: 3984 B + 739 B asset, uyarı yok. Cihaz testi hâlâ kısmi (TODO.md). `fpstest/` dışarıda.
