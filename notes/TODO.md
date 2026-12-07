@@ -15,12 +15,14 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [x] "YCE fix" etiketi — kullanıcı cihazda doğruladı (2026-12-07)
   - [x] Faz 4: app README'leri (İngilizce; ana kılavuz `aprslink/README.md`), sürüm 0.1'de kaldı (2026-12-07)
   - [x] GitHub Release `aprslink-v0.1` (pre-release, `APRSLink-v0.1.zip`) — 2026-12-07
-- [~] **CSS Finder** (CTCSS/DCS tespit) — kod, README ve host testleri bitti, derlendi (2452 B, 2026-12-07); kalan: cihaz testi
-  - [ ] CTCSS'li bir sinyal (ör. röle ya da ikinci telsiz 88.5 Hz): büyük font, `meas` değeri, listede `x` sayacı
+- [~] **CSS Finder** (CTCSS/DCS tespit, yalnızca alım) — 2816 B; kalan cihaz testleri:
+  - [x] CTCSS'li sinyal tespiti (kullanıcı: "çok iyi çalışıyor", 2026-12-07)
   - [ ] DCS'li bir sinyal: `D023N` + `= D047I`
   - [ ] `MENU` (RX+TX) ve `*` (sadece TX) → ana ekranda VFO'nun tonu doğru mu
   - [ ] `1` hoparlör, `2` temizle, UP/DOWN seçim (K1: LEFT/RIGHT)
+- [~] **CSS Finder RL** (CSS Finder + röle tetik testi) — 3732 B; kalan cihaz testleri:
   - [ ] **Röle tetik testi:** önce ikinci telsizde CSS Finder açıkken simplex'te ofset ayarlı test → yayında doğru ton var mı (MIC açık ve kapalı); sonra gerçek rölede `RPT OPEN` / `No reply`; `NO OFFSET` engeli; 10 s sınırı
+  - [x] `CSS FIND RL` başlığı ve CSS Finder ile yan yana kurulum (kullanıcı: "çalışıyor", 2026-12-07)
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -44,7 +46,8 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | `App/apps/rssimeter` | RSSI Meter | 0.1 | derlendi (532 B), cihazda denenmedi | frekans + dBm + bar + peak; asset yok |
 | `App/apps/aprslink` | APRS Link | 0.1 | MENU/PTT gönderim + kanal bekleme + 0 ayar + "YCE fix"; 4020 B (76 B boş) | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
 | `App/apps/aprslinktx` | APRS Link TX | 0.1 | gönder-ve-dön + EXIT → Link, zamanlayıcı yok + "YCE fix"; 3144 B | profil bu app'in asset'inde |
-| `App/apps/cssfinder` | CSS Finder | 0.1 | CTCSS/DCS tespit + liste + VFO'ya yaz + sinyalde arka ışık + hoparlör ikonu + röle tetik testi (PTT, 4/6 ton, 3 mikrofon) + F tuş haritası; 3732 B; host testleri `test/run.sh`; tespit cihazda çalışıyor | README'de kullanım |
+| `App/apps/cssfinder` | CSS Finder | 0.1 | CTCSS/DCS tespit + liste + VFO'ya yaz + sinyalde arka ışık + hoparlör ikonu + F tuş haritası; yalnızca alım; 2816 B; host testleri `test/run.sh`; tespit cihazda çalışıyor | README'de kullanım |
+| `App/apps/cssfinderrl` | CSS Finder RL | 0.1 | CSS Finder + röle tetik testi (PTT, 4/6 ton, 3 mikrofon); 3732 B; `c872655d`'den ayrıldı | README'de kullanım |
 | `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan

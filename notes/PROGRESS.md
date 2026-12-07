@@ -2,6 +2,29 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — CSS Finder ikiye ayrıldı: CSS Finder RL
+
+Kullanıcı: "bu sürümü CSSFinderRL olarak çevirelim, sonra röle kısmını uygulamadan çıkartalım ve CSS Finder'ı oradan devam ettirelim." Commit'lenmedi.
+- **CSS Finder RL** (`App/apps/cssfinderrl/`):
+  - `c872655d` sürümünün kopyası (`git show HEAD:`): kaynak, `app.ld`, `build.sh`, README ve testler.
+  - `APP_NAME "CSS Finder RL"` (13 karakter, menüye tam sığıyor), dosya `CSSFinderRL.app`.
+  - Ekran başlığı `CSS FIND RL` (11 karakter, x=46'da bitiyor, "YCE" x=48'de). `CSS FINDER RL` YCE ile çakışırdı.
+  - Testlerin `include`'u ve `run.sh` yolu güncellendi. README'nin başında CSS Finder'a yönlendirme var.
+  - **3732 B**, testler temiz.
+- **CSS Finder** (yalnızca alım):
+  - Kaldırılanlar: `testTx`, `txSubAudio`, `stepTest`, `testTone`; TX register sabitleri; `PTT`/`3`/`4`/`6` tuşları; mikrofon tercihi; TX ekranı; alt satırdaki test tonu bilgisi; RPT/OFFSET/DENIED/NOTONE mesajları.
+  - Config yine 2 bayt (magic, hoparlör).
+  - `F` paneli 7 satır oldu; "F this key map" satırı eklendi.
+  - Kalanlar: REG_37 düzeltmesi, arka ışık, hoparlör ikonu, `F:KEYS`.
+  - README'den röle bölümleri ve yayın uyarısı çıkarıldı; yerine RL'ye yönlendirme eklendi.
+  - **3732 → 2816 B** (1280 B boş). Uyarı yok, testler temiz.
+- İki app ayrı slotlarda çalışıyor ve ayarları ayrı (config slot başına tutuluyor). Yan yana kurulabiliyorlar.
+
+**Cihaz testi (kullanıcı):** "çalışıyor": iki app yan yana kurulu ve çalışıyor. Commit'lenip push'landı.
+
+**Doğrulanmadı**
+- RL'deki röle tetik testinin kontrol listesi (TODO).
+
 ## 2026-12-07 — CSS Finder: tuş haritası paneli
 
 Kullanıcı: arayüze, tuş haritasını açan tuşun yazdığı bir kısım. Commit'lenmedi.

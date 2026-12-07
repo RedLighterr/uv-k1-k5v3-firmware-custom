@@ -17,19 +17,14 @@
  * code is reported as the normal one, with its inverted alias. Results are
  * read only while the squelch is open.
  *
- * Repeater trigger test: PTT held transmits on the VFO's TX frequency with the
- * test tone - the selected list tone, or a standard CTCSS tone stepped with
- * 4 / 6 - instead of the VFO's own sub-audio, the microphone on or off (key
- * 3, saved). On release the radio listens 150-800 ms for the repeater's tail:
- * "RPT OPEN" or "No reply". Blocked without an offset (TX = RX frequency: the
- * repeater's output); at most 10 s on the air. The VFO is not changed.
+ * Receive only: CSS Finder RL (../cssfinderrl) is the same app with a repeater
+ * trigger test (PTT transmits with a test tone).
  *
  * Keys: UP/DOWN select a tone in the list (UV-K1: LEFT/RIGHT) · MENU write
  * the selected tone to the VFO, RX and TX · * write it to TX only (repeater
- * access; RX unchanged) · PTT test transmission · 4 / 6 test tone down / up ·
- * 3 microphone on/off · 1 speaker on/off · 2 clear the list · EXIT quit.
- * A write leaves the app; the firmware applies it to the current VFO and
- * opens the main screen, as a keypad entry would.
+ * access; RX unchanged) · 1 speaker on/off · 2 clear the list · F key map ·
+ * EXIT quit. A write leaves the app; the firmware applies it to the current
+ * VFO and opens the main screen, as a keypad entry would.
  */
 
 #include <stdint.h>
@@ -52,19 +47,6 @@
  * = 0x9F1F, not the BK4819's 0x1F0F: v0.1 wrote the latter and left the
  * receiver deaf (RSSI stuck near -170 dBm). REG_37 is not touched. */
 #define REG30_RX    0xBFF1u /* fallback only: RX_TurnOn's value on both chips      */
-/* TX sub-audio, as driver/bk4829.c writes it (the BK4829's own TX gains) */
-#define REG_07      0x07u   /* <15:13> 0 CTC1: <12:0> tone word; CDCSS baud word  */
-#define REG_08      0x08u   /* CDCSS code word, <15> 0 low / 1 high 12 bits       */
-#define REG51_CTCSS 0x9040u /* BK4819_SetCTCSSFrequency: TX CTCSS on              */
-#define REG51_CDCSS 0xA033u /* BK4819_SetCDCSSCodeWord: TX CDCSS on, 23 bit       */
-#define REG07_CDCSS 2775u   /* 134.4 Hz CDCSS baud                                */
-#define REG30_MIC   0x0004u /* REG_30 <2> mic ADC: cleared for a silent test      */
-
-/* ---- test transmission ---- */
-#define TX_MAX_MS     10000u /* PTT held longer: the carrier still stops          */
-#define TAIL_FROM_MS  150u   /* after release: RX settles, then the repeater's    */
-#define TAIL_TO_MS    800u   /* tail (hang time) opens the squelch, or nothing    */
-#define TEST_DEFAULT  8u     /* 88.5 Hz, the first manual test tone               */
 
 /* ---- timing ---- */
 #define LOOP_MS       50u
@@ -108,18 +90,13 @@ static const uint8_t DCS_LO[DCS_COUNT] = {
     0xC3, 0xCA, 0xD3, 0xD9, 0xDA, 0xDC, 0xE3, 0xEC,
 };
 
-/* Line 2 messages (small font, 18 characters); RPT OPEN / No reply are
- * followed by the test tone. */
-enum { MSG_NONE = 0, MSG_EMPTY, MSG_FAIL, MSG_NOTONE, MSG_NOOFS, MSG_DENIED,
-       MSG_OPEN, MSG_NOREPLY };
-#define MSG_W       18u     /* 17 characters + NUL                                */
-static const char MSG_TXT[][MSG_W] = {
-    "", "No tone to write", "VFO write failed", "No test tone",
-    "NO OFFSET - no TX", "TX denied", "RPT OPEN ", "No reply ",
-};
+/* Line 2 messages (small font, 18 characters) */
+enum { MSG_NONE = 0, MSG_EMPTY, MSG_FAIL };
+#define MSG_W       18u     /* 16 characters + NUL, a byte of margin              */
+static const char MSG_TXT[][MSG_W] = { "", "No tone to write", "VFO write failed" };
 
-/* The key map panel (key F; any key closes it), tiny font: 9 rows of 6 px
- * fill the 56 px under the status bar. */
+/* The key map panel (key F; any key closes it), tiny font: rows of 6 px in
+ * the 56 px under the status bar. */
 #define HELP_W      27u     /* 25 characters at most + NUL, a byte of margin: a
                                string filling the array exactly would lose its
                                NUL without a warning (32 fit on a row)        */
@@ -127,11 +104,9 @@ static const char HELP[][HELP_W] = {
     "UP/DOWN select in list",
     "MENU    write RX+TX, exit",
     "*       write TX, exit",
-    "PTT     test TX (hold)",
-    "4 / 6   test tone - / +",
-    "3       microphone on/off",
     "1       speaker on/off",
     "2       clear the list",
+    "F       this key map",
     "EXIT    quit",
 };
 #define HELP_ROWS   (sizeof HELP / sizeof HELP[0])
@@ -151,12 +126,8 @@ static struct {
     uint8_t  prevKey, spk, sel, n, tick, poll, batt;
     uint8_t  cand, candHits;          /* CTCSS index waiting for confirmation   */
     uint8_t  liveType, liveCode, msg;
-    uint8_t  tType, tCode;            /* the test tone (T_NONE: none)           */
-    uint8_t  micOff;                  /* 1: silent test transmission (saved)    */
     bool     running, sq, redraw;
     bool     pinned;                  /* UP/DOWN chose a tone: keep it selected */
-    bool     tManual;                 /* 4 / 6 chose the test tone              */
-    bool     tx;                      /* on the air (draw the TX screen)        */
     bool     help;                    /* the key map panel is shown             */
     uint16_t meas;                    /* last CTCSS frequency measured, 0.1 Hz  */
     uint16_t reg30;                   /* REG_30 as the firmware left it (RX on) */
@@ -322,78 +293,6 @@ static void writeVfo(bool rxToo)
     else setMsg(MSG_FAIL);
 }
 
-/* ---- repeater trigger test ---- */
-/* The test tone: the selected list tone, unless 4 / 6 chose a CTCSS tone. */
-static void testTone(void)
-{
-    if (g.tManual) return;
-    if (g.n) { g.tType = g.h[g.sel].type; g.tCode = g.h[g.sel].code; }
-    else g.tType = T_NONE;
-}
-
-/* 4 / 6: step through the 50 standard CTCSS tones, from the test tone when it
- * is one, else from 88.5 Hz. */
-static void stepTest(int8_t d)
-{
-    testTone();
-    uint8_t c = g.tType == T_CTCSS ? g.tCode : TEST_DEFAULT;
-    if (g.tType == T_CTCSS || g.tManual) c = (uint8_t)(d > 0 ? (c + 1u < 50u ? c + 1u : 0u)
-                                                          : (c ? c - 1u : 49u));
-    g.tType = T_CTCSS; g.tCode = c; g.tManual = true;
-}
-
-/* Replace the VFO's TX sub-audio, set by tx_set_params, with the test tone:
- * driver/bk4829.c BK4819_SetCTCSSFrequency / BK4819_SetCDCSSCodeWord. */
-static void txSubAudio(void)
-{
-    if (g.tType == T_CTCSS) {
-        A->bk_write(REG_51, REG51_CTCSS);
-        /* (tone in 0.1 Hz * 206488 + 50000) / 100000, rounded, mode CTC1 */
-        A->bk_write(REG_07, (uint16_t)A->uidivmod((uint32_t)CTCSS[g.tCode] * 206488u + 50000u, 100000u));
-    } else {
-        const uint32_t w = golay((uint32_t)dcsValue(g.tCode) | 0x800u);
-        A->bk_write(REG_51, REG51_CDCSS);
-        A->bk_write(REG_07, REG07_CDCSS);
-        A->bk_write(REG_08, (uint16_t)(w & 0xFFFu));
-        A->bk_write(REG_08, (uint16_t)(0x8000u | ((w >> 12) & 0xFFFu)));
-    }
-}
-
-static void draw(void);
-
-/* PTT held: on the air with the test tone until release (10 s at most), then
- * listen for the repeater's tail. */
-static void testTx(void)
-{
-    testTone();
-    if (!g.tType)                       { setMsg(MSG_NOTONE); return; }
-    if (A->tx_freq() == A->rx_freq())   { setMsg(MSG_NOOFS); return; }
-    if (A->tx_state())                  { setMsg(MSG_DENIED); return; }
-
-    A->audio_path(false);
-    A->tx_set_params();                       /* carrier + PA, VFO's TX settings */
-    txSubAudio();
-    if (g.micOff) A->bk_write(REG_30, (uint16_t)(A->bk_read(REG_30) & ~REG30_MIC));
-    g.tx = true;
-    draw();
-    const uint32_t t0 = A->ticks_ms();
-    while (A->get_key() == APP_KEY_PTT && A->ticks_ms() - t0 < TX_MAX_MS) {
-        A->delay_ms(20);
-        A->backlight_update();
-    }
-    A->tx_end();                              /* PA off, RADIO_SetupRegisters: RX */
-    g.tx = false;
-    rearm();                                  /* back to the CSS scan */
-
-    /* the repeater's tail opens the squelch right after the release */
-    bool open = false;
-    const uint32_t t1 = A->ticks_ms();
-    for (uint32_t t; (t = A->ticks_ms() - t1) < TAIL_TO_MS; A->delay_ms(10))
-        if (t >= TAIL_FROM_MS && (A->bk_read(REG_0C) & 2u)) { open = true; break; }
-    setMsg(open ? MSG_OPEN : MSG_NOREPLY);
-    g.prevKey = APP_KEY_PTT;                  /* a PTT still held does not retrigger */
-}
-
 /* ---- display ---- */
 static void draw(void)
 {
@@ -417,18 +316,13 @@ static void draw(void)
         return;
     }
 
-    /* lines 0-1: the live result, big; on the air, the test tone */
-    if (g.tx) o = putCode(put(g.s, "TX "), g.tType, g.tCode);
-    else o = live ? putCode(g.s, g.liveType, g.liveCode) : put(g.s, g.sq ? "NO TONE" : "----");
+    /* lines 0-1: the live result, big */
+    o = live ? putCode(g.s, g.liveType, g.liveCode) : put(g.s, g.sq ? "NO TONE" : "----");
     *o = '\0';
     A->print_string(g.s, 0, 127, 0, 8);
 
     /* line 2: what it is, or a message */
-    if (g.tx) o = put(g.s, g.micOff ? "MIC OFF - release" : "MIC ON - release");
-    else if (g.msg) {
-        o = put(g.s, MSG_TXT[g.msg]);
-        if (g.msg >= MSG_OPEN) o = putCode(o, g.tType, g.tCode);   /* the tone tried */
-    }
+    if (g.msg) o = put(g.s, MSG_TXT[g.msg]);
     else if (live && g.liveType == T_CTCSS) o = putTenths(put(g.s, "CTCSS  meas "), g.meas);
     else if (live) {                          /* "DCS  = D047I": the same code on the air */
         o = put(g.s, "DCS  = ");
@@ -442,7 +336,7 @@ static void draw(void)
     /* y = 26-48: the last tones, the selected one marked; at the right of the
      * first row, the key that opens the key map */
     if (!g.n) A->print_tiny("No tones yet", 0, 26, false, true);
-    if (!g.tx) A->print_tiny("F:KEYS", HINT_X, 26, false, true);
+    A->print_tiny("F:KEYS", HINT_X, 26, false, true);
     for (uint8_t i = 0; i < g.n; i++) {
         o = g.s;
         *o++ = i == g.sel ? '>' : ' ';
@@ -455,14 +349,8 @@ static void draw(void)
         A->print_tiny(g.s, 0, (uint8_t)(26u + i * 6u), false, true);
     }
 
-    /* y = 50: RSSI, the test tone and the microphone ("-87dBm TX88.5 MIC"),
-     * then the frequency "145.50000" at the right: 22 + 10 characters at most */
-    testTone();
-    o = put(A->append_i32(g.s, A->rssi_dbm()), "dBm TX");
-    if (g.tType == T_CTCSS) o = putTenths(o, CTCSS[g.tCode]);
-    else if (g.tType) o = putCode(o, g.tType, g.tCode);
-    else *o++ = '-';
-    *put(o, g.micOff ? " NOMIC" : " MIC") = '\0';
+    /* y = 50: RSSI, then the frequency "145.50000" at the right */
+    *put(A->append_i32(g.s, A->rssi_dbm()), "dBm") = '\0';
     A->print_tiny(g.s, 0, 50, false, true);
     o = A->append_u32(g.s, A->rx_freq());     /* 10 Hz units: the point before 5 digits */
     o[1] = '\0';
@@ -489,14 +377,10 @@ static void handleKeys(void)
     case APP_KEY_F:    g.help = true; break;
     case APP_KEY_EXIT: g.running = false; break;
     /* raw keys: the list is spatial (UP is UP on K5, LEFT on K1) */
-    case APP_KEY_UP:   if (g.sel) g.sel--; g.pinned = true; g.tManual = false; break;
-    case APP_KEY_DOWN: if (g.sel + 1u < g.n) g.sel++; g.pinned = true; g.tManual = false; break;
+    case APP_KEY_UP:   if (g.sel) g.sel--; g.pinned = true; break;
+    case APP_KEY_DOWN: if (g.sel + 1u < g.n) g.sel++; g.pinned = true; break;
     case APP_KEY_MENU: writeVfo(true); break;
     case APP_KEY_STAR: writeVfo(false); break;
-    case APP_KEY_PTT:  testTx(); break;
-    case APP_KEY_4:    stepTest(-1); break;
-    case APP_KEY_6:    stepTest(1); break;
-    case APP_KEY_3:    g.micOff ^= 1u; break;
     case APP_KEY_1:    g.spk ^= 1u; break;
     case APP_KEY_2:    g.n = 0; g.sel = 0; g.pinned = false; g.liveType = T_NONE; break;
     default: break;
@@ -506,13 +390,12 @@ static void handleKeys(void)
 __attribute__((section(".text.entry"), used))
 void app_main(const app_api_t *api)
 {
-    uint8_t c[3];
+    uint8_t c[2];
     A = api;
     g.prevKey = APP_KEY_INVALID;
     g.cand = 0xFFu;
-    api->cfg_load(c, sizeof c);               /* magic, speaker, mic off */
+    api->cfg_load(c, sizeof c);               /* magic, speaker */
     g.spk = (uint8_t)(c[0] == CFG_MAGIC && c[1] == 1u);
-    g.micOff = (uint8_t)(c[0] == CFG_MAGIC && c[2] == 1u);   /* default: mic on */
 
     api->backlight_on();
     api->set_af(APP_AF_FM);
@@ -544,6 +427,6 @@ void app_main(const app_api_t *api)
 
     api->audio_path(false);
     api->set_af(APP_AF_MUTE);
-    c[0] = CFG_MAGIC; c[1] = g.spk; c[2] = g.micOff;
+    c[0] = CFG_MAGIC; c[1] = g.spk;
     api->cfg_save(c, sizeof c);               /* the loader restores the radio registers */
 }
