@@ -8,7 +8,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 
 - [ ] **APRS Link** (RX+TX handoff köprüsü) — plan: [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md)
   - [x] Açık soruları netleştir (2026-12-07: süresiz bekle, zamanlayıcı kaldırılır, ayar ekranında gönderim kalır)
-  - [ ] Faz 0: kopyala + yeniden adlandır (`aprslink`, `aprslinktx`, `aprslinked`, `aprslink_profile.h`)
+  - [x] Faz 0: kopyala + yeniden adlandır (`aprslink`, `aprslinktx`, `aprslinked`, `aprslink_profile.h`) — derlendi, kullanıcı cihazda doğruladı (2026-12-07)
   - [ ] Faz 1: Link TX gönder-ve-dön
   - [ ] Faz 2: Link tuşlar + kanal erişimi + sonuç kapsülleri
   - [ ] Faz 3: cihaz testi
@@ -33,7 +33,9 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | Klasör | Ad (`APP_NAME`) | Sürüm | Durum | Not |
 |---|---|---|---|---|
 | `App/apps/rssimeter` | RSSI Meter | 0.1 | derlendi (532 B), cihazda denenmedi | frekans + dBm + bar + peak; asset yok |
-| `App/apps/aprslink*` | APRS Link / Link TX / Link Ed | — | plan | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
+| `App/apps/aprslink` | APRS Link | 0.1 | Faz 0: APRS RX 1.0 kopyası, derlendi (3592 B) | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
+| `App/apps/aprslinktx` | APRS Link TX | 0.1 | Faz 0: APRS TX 1.7 kopyası, derlendi (3300 B) | profil bu app'in asset'inde |
+| `App/apps/aprslinked` | APRS Link Ed | 0.1 | Faz 0: APRS Edit 1.2 kopyası, derlendi (3368 B) | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan
 

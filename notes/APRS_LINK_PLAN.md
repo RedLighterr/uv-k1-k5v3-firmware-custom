@@ -100,7 +100,7 @@ Kurallar:
    - `LINK_CMD_SETTINGS` ya da mesaj yok: mevcut ekran açılır (seviye `1`, twist `2`, görünüm `*`, Ed'e geçiş `0`, kaydırma). EXIT ayarları kaydeder ve Link'e döner.
 2. **Beacon zamanlayıcısı (tuş 3) kaldırılır** (onaylandı). Periyodik beacon gerekirse orijinal APRS TX kullanılır.
 3. Ayar ekranında `PTT`/`MENU` ile doğrudan gönderim **kalır** (onaylandı): seviye/twist denemesi için kanal beklenmeden gönderilir, sonra ayar ekranında kalınır.
-4. Config'teki magic değeri değişir (orijinal TX ile karışmasın diye).
+4. Config magic değeri **değişmez**: app config'i slot başına ve sahip adıyla tutulduğu için (`APP_CFG_OWNER`) orijinal TX ile karışmaz (Faz 0'da doğrulandı).
 
 ## APRS Link Ed (Edit kopyası) — değişiklikler
 

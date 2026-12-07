@@ -2,6 +2,28 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — APRS Link Faz 0: kopyalar ve yeniden adlandırma
+
+Plan commit'lenip push'landı (`16915cde`), ardından Faz 0 yapıldı. Bu iş commit'lenmedi.
+- Upstream v6.3.0'dan kopyalanan app'ler (`git show HEAD:` ile, `test/` ve README'ler hariç):
+  - `aprsrx` → `App/apps/aprslink/` (APRS Link)
+  - `aprstx` → `App/apps/aprslinktx/` (APRS Link TX)
+  - `aprsedit` → `App/apps/aprslinked/` (APRS Link Ed)
+  - `aprs_profile.h` → `aprslink_profile.h`
+- Değişiklikler yalnızca adlar ve referanslar. Mantığa dokunulmadı:
+  - `APP_NAME`, sürüm 0.1, include'lar, `cdefine` header adı
+  - Ed'in proxy `TARGET = b"APRS Link TX"`
+  - Handoff adları `APRS Link TX` / `APRS Link Ed`, ayrıca ileride kullanılacak `APRS_LINK_APP_NAME = "APRS Link"`
+  - TX'teki `No APRS Edit` metni `No Link Ed` oldu
+  - Her `.c` dosyasının başına kaynak notu eklendi
+- Ekran başlıkları orijinallerle aynı genişlikte tutuldu: `LINK RX`, `LINK TX`, `LINK EDIT`. Durum çubuğundaki kapsül ve ikon x konumları sabit olduğu için başlık uzarsa çakışma olurdu.
+- Derleme sonuçları (orijinale göre): Link 3592 B (aynı), Link TX 3300 B (+4: daha uzun handoff adı; asset −4), Link Ed 3368 B (+8: daha uzun proxy hedef adı). `.app` başlıkları Docker içindeki Python ile okundu: adlar, API ≥ 3 ve caps (TX/Ed `0x20` = config proxy) doğru.
+- `git diff --no-index` ile orijinallere karşı farkın yalnızca yukarıdakilerden ibaret olduğu doğrulandı.
+- Ortam: yerelde Python yok (Store kısayolu); CLAUDE.md'ye Docker içinde çalıştırma komutu eklendi.
+- Config magic değiştirilmedi (planda öyle yazıyordu): app config'i slot başına ve sahip adıyla tutuluyor (`APP_CFG_OWNER`), bu yüzden orijinal TX ile karışmaz.
+
+**Cihaz testi (kullanıcı, 2026-12-07):** "testler doğru". Üç app orijinallerle yan yana kuruldu; Link TX → 0 → Link Ed → EXIT → Link TX zinciri ve profil kaydı çalışıyor, APRS Link dinliyor.
+
 ## 2026-12-07 — APRS RX+TX birleştirme incelemesi ve planı (APRS Link)
 
 Kullanıcı: APRS RX ile APRS TX aynı app'te olsun, menü arasında gezmek gerekmesin. Yalnızca inceleme ve plan yapıldı, kod yazılmadı. Plan: [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md).

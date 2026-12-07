@@ -34,6 +34,7 @@ notes/                    proje dokümanları (upstream /docs'u gitignore'luyor,
   OVERLAY_NOTLARI.md      overlay ABI/API/bellek/derleme/yükleme notları
   WORKFLOW.md             derleme, yükleme, test akışı
 App/apps/<bizim-app>/     kendi app'lerimiz (liste: notes/TODO.md "Bizim app'ler")
+App/apps/aprslink_profile.h  APRS Link ailesinin ortak başlığı (aprs_profile.h kopyası)
 ```
 
 > **Klasör kuralı:** CLAUDE.md kökte kalır. Diğer tüm bizim `.md` dosyalarımız `notes/` altında. Upstream dosyalarına (README.md, firmware kaynakları, mevcut app'ler) gerekmedikçe dokunulmaz; dokunmak gerekirse önce kullanıcıya sor.
@@ -76,6 +77,8 @@ Detaylar (yükleme, test) → [notes/WORKFLOW.md](notes/WORKFLOW.md).
 
 - Windows 11, Git Bash + PowerShell. GitHub CLI (`gh`) bağlı.
 - Yerel ARM toolchain yok — derleme yalnızca Docker içinde (`uvk1-uvk5v3` imajı, repo kökündeki `Dockerfile`).
+- **Yerelde Python yok** (`python` yalnızca Microsoft Store kısayolu). Python gerekiyorsa Docker içinde çalıştır:
+  `MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD":/w -w /w uvk1-uvk5v3 python3 -I <script>`
 
 ## Diğer Dokümanlar
 
