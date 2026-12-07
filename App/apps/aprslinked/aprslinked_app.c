@@ -300,6 +300,9 @@ static void draw(void)
     A->display_clear(); A->status_clear();
     A->print_inverse(assets + T_TITLE, 2u, 0u, true, true,
                      (uint8_t)(2u + T_TITLE_CHARS * 4u));
+    /* the label between the title (x <= 38) and the battery (x >= 83) */
+    A->print_tiny(APRS_LINK_BRAND, 44u, 1u, true, true);
+    _Static_assert(44u + APRS_LINK_BRAND_W < 83u, "label overlaps the battery");
     A->draw_battery();
     if (g.missing) {
         A->print_bold(assets + T_MISSING1, 0u, 127u, 2u);     /* full width: no menu here */

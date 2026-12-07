@@ -85,15 +85,16 @@ Kurallar:
 ## APRS Link (RX kopyası) — değişiklikler
 
 1. **Tuşlar:** `MENU`/`PTT` gönderim isteği oluşturur. `0` Link TX'i ayar modunda açar. Diğer tuşlar (UP/DOWN, `*`, `1`, `2`, EXIT) aynen kalır.
-2. **Akıllı kanal erişimi** (APRS DIGI'deki yöntem, `aprsdigi_app.c:220,257,412`):
-   - İstek gelince durum `PENDING` olur ve durum çubuğunda `WAIT` kapsülü görünür.
-   - Her 50 ms'lik yönetim aralığında kanal kontrol edilir: dilimleyicilerden biri preamble ya da frame içindeyse (`busy()`) **veya** squelch açıksa (`REG_0C` bit 1), bekleme sayacı sıfırlanır.
-   - Kanal `100 + rand32() & 127` ms boyunca boş kalırsa `handoff("APRS Link TX", LINK_CMD_SEND)` çağrılır ve app çıkar.
-   - Zaman aşımı **yok**: kanal boşalana kadar süresiz beklenir ve `WAIT` görünür. EXIT isteği iptal eder; ikinci bir EXIT app'ten çıkar.
-   - SQL 0 ise squelch hep açık görünür; bu durumda yalnızca dilimleyici kontrolü kullanılır.
-3. **Dönüşte sonuç gösterimi:** Açılışta `handoff_read` ile sonuç okunur. Birkaç saniye boyunca durum çubuğunda `SENT`, `DENIED` ya da `NO CALL` kapsülü görünür.
-4. **Metinler kod içinde (rodata) tutulur.** Asset alanında yalnızca 8 B boş yer var.
-5. Tahmini ek kod: ~200–300 B (boş: 504 B). Sığmazsa önce optimizasyon yapılır (tek struct'ta state, ortak kapsül çizimi), yine sığmazsa kullanıcıya sorulur.
+2. **Akıllı kanal erişimi** (APRS DIGI'deki yöntem, `aprsdigi_app.c:220,257,412`) — **Faz 2'de yapıldı**:
+   - İstek gelince `g.res = RES_WAIT` olur ve **alt satırda** `TX WAIT` kapsülü görünür.
+   - Her 50 ms'lik aralıkta kanal kontrol edilir. Bu kontrol, meşguliyet yüzünden `house()` atlansa bile yapılır. Dilimleyicilerden biri preamble ya da frame içindeyse (`busy()`) **veya** squelch açıksa (`REG_0C` bit 1), boş kalma süresi sıfırlanır.
+   - Kanal `100 + (rand32() & 127)` ms boyunca boş kalırsa `handoff("APRS Link TX", {LINK_CMD_SEND})` çağrılır ve app çıkar. Aralıklar 50 ms'lik olduğu için gerçek bekleme 150–250 ms arasında oluyor.
+   - Zaman aşımı **yok**. EXIT isteği iptal eder; ikinci bir EXIT app'ten çıkar.
+   - **Plandan sapma:** SQL 0 için özel bir durum yazılmadı. Squelch ayarını okuyan bir API yok; SQL 0'ı "taşıyıcı var" durumundan ayırt edemeyiz. DIGI gibi **SQL > 0 gerekir**; SQL 0'da istek süresiz bekler.
+3. **Dönüşte sonuç gösterimi:** Açılışta `handoff_read` ile sonuç okunur. Alt satırdaki kapsülde `TX SENT`, `TX DENIED` ya da `NO CALLSIGN` görünür ve 5 s'lik ekran yenilemesinde silinir. Link TX yüklü değilse `NO LINK TX` görünür.
+   - **Plandan sapma:** Kapsül durum çubuğunda değil, **alt satırda** (x=40, RSSI'nin sağında). Durum çubuğundaki `WAIT` kapsülü zaten "henüz paket yok" anlamında kullanılıyor ve orada yalnızca 4 karakterlik yer var.
+4. **Metinler kod içinde (rodata)** tutuldu (`RES_TXT`, 72 B). Asset alanında yalnızca 8 B boş yer var.
+5. **Boyut:** 3592 → **3992 B** (+400; 104 B boş). Hiçbir özellik çıkarılmadı. Dağılım: `listen` +200 (tuşlar ve kanal kontrolü inline edildi), `draw` +76, giriş fonksiyonu +32, `RES_TXT` 72.
 
 ## APRS Link TX (TX kopyası) — değişiklikler
 
@@ -125,7 +126,7 @@ Kurallar:
 Önce yasal bir test frekansında, **en düşük güçte**; 144.800 MHz'e sonra geçilir.
 
 1. Kurulum: üç `.app` yüklenir. İlk açılışta Link TX → `0` → Link Ed ile profil girilir.
-2. Link'te PTT'ye dokun → `WAIT` → TX → `SENT` → Link dinlemeye devam eder.
+2. Link'te PTT'ye dokun → `TX WAIT` → Link TX (`TRANSMIT`) → Link açılır, alt satırda `TX SENT` görünür, dinlemeye devam eder. SQL > 0 olmalı.
 3. İkinci bir alıcıyla (orijinal APRS RX çalışan ikinci telsiz, FT3D ya da SDR + Direwolf) paketin çözüldüğü doğrulanır.
 4. Kanal meşgulken bas (başka bir istasyon yayındayken) → gönderim kanal boşalana kadar bekler.
 5. TX izni olmayan frekansta dene → `DENIED`, RX'e dönüş.
@@ -134,7 +135,10 @@ Kurallar:
 
 ## Riskler ve açık noktalar
 
-- Süresiz bekleme: squelch sürekli açık kalırsa (ör. SQL çok düşük ayarlanmışsa ya da yakında parazit varsa) gönderim hiç başlamaz. Kullanıcı bunu `WAIT` kapsülünden anlar ve EXIT ile iptal eder.
+- Süresiz bekleme: squelch sürekli açık kalırsa (SQL 0, çok düşük SQL ya da yakında parazit) gönderim hiç başlamaz. Kullanıcı bunu `TX WAIT` kapsülünden anlar ve EXIT ile iptal eder.
+- Paket yokken ve istek beklerken ekranda iki "WAIT" birden görünür: durum çubuğunda `WAIT` (henüz paket yok, orijinal RX'ten), alt satırda `TX WAIT`. Karışıklık yaratırsa ileride değiştirilebilir.
+- **Çift gönderim — bilinen, kabul edilmiş sorun:** Link ana ekranında PTT basılı tutulunca bazen birden fazla gönderim oluyor; basılı tutma süresi uzadıkça sayı artıyor gibi. "200 ms bırakma koruması" denendi ama sorunu bitirmedi ve kullanıcının isteğiyle kaldırıldı. Sebep bilinmiyor. Geçici çözüm: PTT'ye kısa dokun.
+- Flash aşınması: Link her gönderimde çıkıp `cfg_save` çağırıyor. Ancak flash sürücüsü (`py25q16.c:374`) içerik aynıysa yazmıyor, bu yüzden ayarlar değişmediyse flash'a yazılmıyor.
 - Kanal kontrolü Link'te yapılıyor, gönderim ise TX yüklendikten sonra başlıyor. Arada geçen sürede (~100 ms + yükleme) kanal yeniden dolabilir. DIGI ile aynı risk; kabul edilebilir.
 - `REG_0C` bit 1'in squelch durumunu gösterdiği DIGI'den alındı; Link'te ayrıca doğrulanacak.
 - Upstream güncellemesinde orijinal RX/TX/Edit'teki düzeltmelerin kopyalara elle taşınması gerekir. Kopya hangi upstream sürümünden alındıysa PROGRESS'e yazılır.

@@ -319,6 +319,9 @@ static void draw(void){
     A->print_inverse(s+T_TITLE,2,0,true,true,(uint8_t)(2u+T_TITLE_CHARS*4u));
     if(g.status==ST_TX)                  /* a second capsule while on the air */
         A->print_inverse(s+T_TX,TX_CAPS_X,0,true,true,(uint8_t)(TX_CAPS_X+T_TX_CHARS*4u));
+    else                                 /* the label in its place, before the F icon */
+        A->print_tiny(APRS_LINK_BRAND,TX_CAPS_X,1,true,true);
+    _Static_assert(TX_CAPS_X+APRS_LINK_BRAND_W<F_X,"label overlaps the F icon");
     if(g.fArm)                           /* F armed, as FoxHunt / FM / Beacon */
         A->asset_read(BMP_F,A->status_line+F_X,BMP_F_LEN);
     A->draw_battery();

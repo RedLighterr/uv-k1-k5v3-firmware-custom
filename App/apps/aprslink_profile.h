@@ -29,6 +29,12 @@
 #define APRS_EDIT_APP_NAME        "APRS Link Ed"
 #define APRS_HANDOFF_EDIT_RETURN  1u
 
+/* The label the three APRS Link apps show (3x5 font, 4 px per character).
+ * At most 7 characters: APRS Link TX has 28 px free in its status bar. */
+#define APRS_LINK_BRAND           "YCE fix"
+#define APRS_LINK_BRAND_W         (4u * (sizeof APRS_LINK_BRAND - 1u))
+_Static_assert(sizeof APRS_LINK_BRAND - 1u <= 7u, "APRS Link label too long");
+
 /* APRS Link hand-off protocol (notes/APRS_LINK_PLAN.md).
  * APRS Link -> APRS Link TX: one command byte. No message (or a menu launch)
  * opens the settings screen.

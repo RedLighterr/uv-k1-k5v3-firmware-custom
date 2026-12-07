@@ -2,6 +2,51 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — APRS Link: koruma geri alındı, "YCE fix" etiketi
+
+- Kullanıcı: 200 ms bırakma koruması çift gönderimi **bitirmedi** ("hala var ama kalsın"). Bu yüzden hipotez (PTT kontağının titremesi + açılışta hâlâ basılı olan PTT) doğrulanmadı ya da tek sebep değil. Kullanıcının isteğiyle **koruma kaldırıldı**: `RELEASE_SLOTS`, `g.idle` ve ilgili kontroller silindi, Faz 2'deki davranışa dönüldü. Çift gönderim **bilinen ve kabul edilmiş sorun** olarak kaldı.
+- Kullanıcı isteği: üç app'in arayüzüne bir ibare. "TA6YCE fix" önerildi, kullanıcı çağrı işaretinin insanların kafasını karıştırabileceğini söyleyip **"YCE"** istedi. "... fix" kalıbıyla **"YCE fix"** (7 karakter) seçildi; Link TX'teki 28 px'lik boşluğa tam sığıyor.
+  - `aprslink_profile.h`: `APRS_LINK_BRAND "YCE fix"`, `APRS_LINK_BRAND_W` ve en fazla 7 karakter olduğunu kontrol eden `_Static_assert`.
+  - APRS Link: alt satır, x=40, sonuç kapsülü yokken görünüyor (sonuç görünürken onun yerini alıyor).
+  - APRS Link TX: durum çubuğu, x=40, y=1, gönderim sırasında görünmüyor (`TRANSMIT` kapsülü). F ikonuyla (x=70) çakışmadığı `_Static_assert` ile kontrol ediliyor.
+  - APRS Link Ed: durum çubuğu, x=44, y=1, başlık (≤38) ile pil (≥83) arasında; çakışmama `_Static_assert` ile kontrol ediliyor.
+- Boyutlar: Link **4020 B** (76 B boş), Link TX **3144 B**, Link Ed **3396 B**. Uyarı yok.
+
+**Cihaz testi (kullanıcı, 2026-12-07):** "çalışıyor". Etiket üç app'te görünüyor; gönderim akışı çalışıyor.
+
+## 2026-12-07 — APRS Link Faz 3 (cihaz testi): çift gönderim düzeltmesi (geri alındı, yukarıya bakın)
+
+Kullanıcı Faz 2'yi cihazda denedi: "onun dışında çok iyi". Tek sorun: **APRS Link ana ekranında** PTT basılı tutulunca bazen iki kez gönderiyor. Basılı tutma süresi uzadıkça gönderim sayısı artıyor gibi; her seferinde olmuyor. TRANSMIT'in parmak PTT'deyken mi bırakınca mı başladığını kullanıcı net gözlemleyemedi.
+- Kod incelemesi:
+  - Loader TX'i başlatmadan önce PTT dahil tüm tuşların 100 ms bırakılmasını bekliyor (`APP_WaitKeyRelease`, `GPIO_IsPttPressed` = PB10, ana firmware ile aynı pin).
+  - `get_key` sarmalayıcısında tuş tekrarı yok.
+  - Koda göre tek basış tek gönderim olmalı.
+- **Hipotez (kanıtlanmadı):** Uzun basışta PTT kontağı titriyor ve bir an ≥100 ms "bırakılmış" okunuyor. Loader'ın beklemesi bu yüzden yanlışlıkla geçiyor ve TX parmak hâlâ PTT'deyken gönderiyor. Link yeniden açıldığında `prevKey` 0'dan başladığı için hâlâ basılı olan PTT'yi yeni basış sayıyor; döngü basılı tutma süresince tekrar ediyor. Bu hipotez hem "süre arttıkça artıyor" hem de "her seferinde değil" gözlemiyle uyumlu.
+- **Düzeltme:** `g.idle` sayacı eklendi; tuşsuz geçen key slotlarını sayıyor ve açılışta 0'dan başlıyor. MENU/PTT ancak öncesinde **≥ 4 slot (200 ms) hiç tuş yoksa** gönderim isteği oluşturuyor. Açılışta basılı olan ya da titreyen PTT artık istek oluşturamıyor. Bir yan etkisi var: başka bir tuştan sonra 200 ms içinde basılan PTT yok sayılıyor.
+- Boyut: 3992 → **4024 B** (+32, 72 B boş). Uyarı yok.
+
+**Doğrulanmadı**
+- Düzeltmenin cihazda çift gönderimi gerçekten bitirdiği. Hipotez yanlışsa sorun sürer; o zaman TX ekranının parmak PTT'deyken mi başladığı gözlemlenmeli.
+- Faz 3 listesinin geri kalanı ayrı ayrı raporlanmadı (meşgul kanalda bekleme, `TX DENIED`, RX'in kör kaldığı süre). Kullanıcının "çok iyi" geri bildirimi genel akışın çalıştığını gösteriyor.
+
+## 2026-12-07 — APRS Link Faz 2: APRS Link'ten gönderim
+
+Faz 1 commit'lenip push'landı (`4f07a2da`). Faz 2 commit'lenmedi.
+- `aprslink_app.c`:
+  - **MENU/PTT** gönderim isteği oluşturuyor (`g.res = RES_WAIT`, alt satırda `TX WAIT` kapsülü).
+  - `listen()` her 50 ms'lik aralıkta `channel()` fonksiyonunu çağırıyor. Bu çağrı, meşguliyet yüzünden `house()` atlansa bile yapılıyor. Dilimleyici meşgulse ya da squelch açıksa (`REG_0C` bit 1) boş kalma süresi sıfırlanıyor. Kanal 100 + 0..127 ms boş kalınca `handoff("APRS Link TX", {LINK_CMD_SEND})` çağrılıyor ve app çıkıyor.
+  - **EXIT** önce isteği iptal ediyor, ikinci EXIT çıkıyor.
+  - **0** tuşu Link TX'in ayar ekranını açıyor.
+  - Açılışta `handoff_read` ile sonuç okunuyor: `TX SENT`, `TX DENIED` ya da `NO CALLSIGN`, 5 s'lik ekran yenilemesine kadar görünüyor. Link TX yüklü değilse `NO LINK TX`.
+- Plandan iki sapma (plana işlendi):
+  - Kapsül durum çubuğunda değil **alt satırda** (x=40). Durum çubuğundaki `WAIT` "henüz paket yok" demek ve orada 4 karakterlik yer var.
+  - SQL 0 için özel durum yok: squelch ayarını okuyan bir API olmadığı için SQL 0 ile "taşıyıcı var" durumu ayırt edilemiyor. **SQL > 0 gerekiyor** (DIGI ile aynı).
+- Boyut: **3592 → 3992 B** (+400, 104 B boş; tahmin 200–300 B idi). Hiçbir özellik çıkarılmadı. Map dosyasından dağılım: `listen` +200, `draw` +76, giriş fonksiyonu +32, `RES_TXT` 72 B. Uyarı yok.
+- Flash aşınması kontrol edildi: `cfg_save` karşılaştırma yapmıyor, ama `PY25Q16_WriteBuffer` (`py25q16.c:374`) yazmadan önce `memcmp` ile karşılaştırıp aynı içeriği yazmıyor. Link'in her gönderimde çıkması flash'ı aşındırmıyor. (Faz 1'de Link TX'e eklenen "gönder modunda kaydetme" önlemi bu yüzden gereksizmiş; zararı olmadığı için bırakıldı.)
+
+**Doğrulanmadı**
+- Cihazda uçtan uca gönderim, kanal bekleme, sonuç kapsülleri, RX'in kör kaldığı süre. Faz 3 listesi: [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) "Test planı".
+
 ## 2026-12-07 — APRS Link Faz 1: Link TX gönder-ve-dön
 
 Faz 0 kullanıcı tarafından cihazda doğrulandı, commit'lenip push'landı (`4eadb7b0`). Faz 1 commit'lenmedi.

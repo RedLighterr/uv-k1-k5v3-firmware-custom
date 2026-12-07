@@ -10,8 +10,10 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [x] Açık soruları netleştir (2026-12-07: süresiz bekle, zamanlayıcı kaldırılır, ayar ekranında gönderim kalır)
   - [x] Faz 0: kopyala + yeniden adlandır (`aprslink`, `aprslinktx`, `aprslinked`, `aprslink_profile.h`) — derlendi, kullanıcı cihazda doğruladı (2026-12-07)
   - [x] Faz 1: Link TX gönder-ve-dön — derlendi (3104 B), ayar modu kullanıcı tarafından cihazda doğrulandı (2026-12-07); gönder modu Faz 2'deki Link'le test edilecek
-  - [ ] Faz 2: Link tuşlar + kanal erişimi + sonuç kapsülleri
-  - [ ] Faz 3: cihaz testi
+  - [x] Faz 2: Link tuşlar + kanal erişimi + sonuç kapsülleri — cihazda çalışıyor (2026-12-07)
+  - [x] Faz 3: cihaz testi — genel akış çalışıyor (2026-12-07). Bilinen sorun: PTT basılı tutunca bazen çift gönderim. Koruma denendi, işe yaramadı, kullanıcı isteğiyle kaldırıldı ve sorun kabul edildi.
+  - [x] "YCE fix" etiketi — kullanıcı cihazda doğruladı (2026-12-07)
+  - [ ] Faz 4: app README'leri, sürüm
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -33,9 +35,9 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | Klasör | Ad (`APP_NAME`) | Sürüm | Durum | Not |
 |---|---|---|---|---|
 | `App/apps/rssimeter` | RSSI Meter | 0.1 | derlendi (532 B), cihazda denenmedi | frekans + dBm + bar + peak; asset yok |
-| `App/apps/aprslink` | APRS Link | 0.1 | Faz 0: APRS RX 1.0 kopyası, derlendi (3592 B) | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
-| `App/apps/aprslinktx` | APRS Link TX | 0.1 | Faz 1: gönder-ve-dön + EXIT → Link, zamanlayıcı yok; derlendi (3104 B) | profil bu app'in asset'inde |
-| `App/apps/aprslinked` | APRS Link Ed | 0.1 | Faz 0: APRS Edit 1.2 kopyası, derlendi (3368 B) | proxy hedefi `APRS Link TX` |
+| `App/apps/aprslink` | APRS Link | 0.1 | MENU/PTT gönderim + kanal bekleme + 0 ayar + "YCE fix"; 4020 B (76 B boş) | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
+| `App/apps/aprslinktx` | APRS Link TX | 0.1 | gönder-ve-dön + EXIT → Link, zamanlayıcı yok + "YCE fix"; 3144 B | profil bu app'in asset'inde |
+| `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan
 
