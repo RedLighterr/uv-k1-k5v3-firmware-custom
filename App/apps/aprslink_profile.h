@@ -1,5 +1,6 @@
 /* APRS Link fork: copy of aprs_profile.h from upstream armel/uv-k1-k5v3-firmware-custom
- * v6.3.0 (App/apps/aprs_profile.h). See notes/APRS_LINK_PLAN.md for what differs. */
+ * v6.3.0 (App/apps/aprs_profile.h). See notes/APRS_LINK_PLAN.md for what differs.
+ * APRS Link changes: Copyright 2026 TA6YCE, Apache License 2.0. */
 #ifndef APPS_APRSLINK_PROFILE_H
 #define APPS_APRSLINK_PROFILE_H
 

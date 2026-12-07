@@ -1,5 +1,6 @@
 /* APRS Link fork: copy of APRS Edit 1.2 from upstream armel/uv-k1-k5v3-firmware-custom
- * v6.3.0 (App/apps/aprsedit). See notes/APRS_LINK_PLAN.md for what differs. */
+ * v6.3.0 (App/apps/aprsedit). See notes/APRS_LINK_PLAN.md for what differs.
+ * APRS Link changes: Copyright 2026 TA6YCE, Apache License 2.0. */
 /* APRS Edit - companion editor for APRS TX's mutable beacon profile.
  *
  * The profile is edited in place: opening a field snapshots the whole block,

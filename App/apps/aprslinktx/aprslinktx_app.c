@@ -1,5 +1,6 @@
 /* APRS Link fork: copy of APRS TX 1.7 from upstream armel/uv-k1-k5v3-firmware-custom
- * v6.3.0 (App/apps/aprstx). See notes/APRS_LINK_PLAN.md for what differs. */
+ * v6.3.0 (App/apps/aprstx). See notes/APRS_LINK_PLAN.md for what differs.
+ * APRS Link changes: Copyright 2026 TA6YCE, Apache License 2.0. */
 /* Copyright 2026 Armel F4HWN
  * https://github.com/armel
  *

@@ -2,6 +2,17 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — APRS Link Faz 4: README'ler
+
+Faz 2/3 ve etiket işi commit'lenip push'landı (`7a3f1d9d`). Faz 4 commit'lenmedi.
+- `App/apps/aprslink/README.md` ana kullanım kılavuzu oldu. İçeriği: üç app'in rolleri, neden üç app olduğu (4 KiB sınırı), ilk kullanım (profili önce gir), tuşlar, gönderim akışı ve sonuç metinleri tablosu, squelch şartı (SQL > 0), bilinen sorun (PTT basılı tutunca çift gönderim), orijinallerden farklar, derleme ve atıf/lisans (Apache-2.0, Armel F4HWN).
+- `aprslinktx/README.md` ve `aprslinked/README.md` kısa tutuldu: ana README'ye yönlendiriyor, app'e özgü modları ve farkları anlatıyor.
+- Dil İngilizce: upstream app README'leri İngilizce ve fork public.
+- **İmza:** Kullanıcının isteğiyle çağrı işareti imza olarak eklendi. README'lerin atıf satırında "APRS Link modifications by TA6YCE, based on … by Armel F4HWN" yazıyor. Dört kaynak dosyanın fork notunda (`aprslink_app.c`, `aprslinktx_app.c`, `aprslinked_app.c`, `aprslink_profile.h`) "APRS Link changes: Copyright 2026 TA6YCE, Apache License 2.0" satırı var. armel'in telif notlarına dokunulmadı. Ekrandaki etiket çağrı işaretsiz kaldı ("YCE fix"): kullanıcı çağrı işaretinin ekranda kafa karıştırabileceğini söylemişti.
+- README'deki önemli uyarı: paketle gelen profilde **örnek bir konum** (48°50.90'K 2°16.25'D, upstream varsayılanı) var. Kullanıcı ilk gönderimden önce kendi konumunu girmezse beacon o konumu bildirir.
+- Sürüm 0.1'de bırakıldı (planda öyleydi).
+- RX'in kör kaldığı süre README'de "tahmini 1–2 s, ölçülmedi" olarak yazıldı.
+
 ## 2026-12-07 — APRS Link: koruma geri alındı, "YCE fix" etiketi
 
 - Kullanıcı: 200 ms bırakma koruması çift gönderimi **bitirmedi** ("hala var ama kalsın"). Bu yüzden hipotez (PTT kontağının titremesi + açılışta hâlâ basılı olan PTT) doğrulanmadı ya da tek sebep değil. Kullanıcının isteğiyle **koruma kaldırıldı**: `RELEASE_SLOTS`, `g.idle` ve ilgili kontroller silindi, Faz 2'deki davranışa dönüldü. Çift gönderim **bilinen ve kabul edilmiş sorun** olarak kaldı.
