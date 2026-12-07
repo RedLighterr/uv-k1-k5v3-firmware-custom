@@ -2,6 +2,15 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — APRS Link v0.1 release
+
+Faz 4 ve imza commit'lenip push'landı (`3657b8d9`). Ardından kullanıcının isteğiyle GitHub Release oluşturuldu:
+- **https://github.com/RedLighterr/uv-k1-k5v3-firmware-custom/releases/tag/aprslink-v0.1**
+- Tag `aprslink-v0.1`, hedefi `3657b8d9` (doğrulandı). **Pre-release** olarak işaretli (v0.1 ve bilinen çift gönderim sorunu var). Düz `v0.1` yerine bu ad seçildi, çünkü fork upstream'in `v6.x`/`v7.x` firmware tag'lerini de taşıyor.
+- Ek: `APRSLink-v0.1.zip` (15129 B). İçinde `3657b8d9`'dan temiz derlenmiş `APRSLink.app` 7916 B, `APRSLinkTX.app` 6433 B ve `APRSLinkEd.app` 7162 B var.
+- **Öğrenilen:** GitHub release eklerinde `.app` uzantısına izin vermiyor ("name has a file extension that is not allowed"). İlk denemede gh yarım release'i kendisi geri aldı, geride ne tag ne release kaldı. Çözüm zip oldu; WORKFLOW'a not edildi. Tam SHA da gerekiyor: `--target` kısa SHA'yı kabul etmiyor.
+- Release notu İngilizce. İçeriği: ne olduğu, üç dosya, firmware v6.3.0 şartı, önce profilin girilmesi (örnek konum uyarısı), SQL > 0, bilinen sorun, TX uyarısı, kılavuz bağlantısı (tag'e sabitlenmiş) ve atıf.
+
 ## 2026-12-07 — APRS Link Faz 4: README'ler
 
 Faz 2/3 ve etiket işi commit'lenip push'landı (`7a3f1d9d`). Faz 4 commit'lenmedi.

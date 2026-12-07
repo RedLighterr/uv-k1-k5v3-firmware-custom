@@ -14,7 +14,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [x] Faz 3: cihaz testi — genel akış çalışıyor (2026-12-07). Bilinen sorun: PTT basılı tutunca bazen çift gönderim. Koruma denendi, işe yaramadı, kullanıcı isteğiyle kaldırıldı ve sorun kabul edildi.
   - [x] "YCE fix" etiketi — kullanıcı cihazda doğruladı (2026-12-07)
   - [x] Faz 4: app README'leri (İngilizce; ana kılavuz `aprslink/README.md`), sürüm 0.1'de kaldı (2026-12-07)
-  - [ ] (İsteğe bağlı) Fork'ta GitHub Release: üç `.app` + kısa not
+  - [x] GitHub Release `aprslink-v0.1` (pre-release, `APRSLink-v0.1.zip`) — 2026-12-07
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
