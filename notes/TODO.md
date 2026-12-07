@@ -38,8 +38,12 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [x] `max` fps: **83** (≈ 12,05 ms/kare; çizim + tuş okuma blit'e göre ihmal edilebilir) (kullanıcı, 2026-12-07)
   - [ ] Tepki süresi ölçümü: Frame 100 ms + Step 9 → izdeki kopya sayısı × 100 ms
   - [ ] Tuş tekrarı, menüde rakam girişi, ayar kaydı
-- [~] **Melody** cihaz testi: ilk sürüm çalışıyor (kullanıcı, 2026-12-07). Ortak çalara taşınan, efekt kodlu sürüm (2124 B) yeniden denenecek; melodi nota sayfasıyla aynı mı (belirsiz ölçüler: 5 sonu, 29, 31)
-- [ ] **Melody 2** cihaz testi: bend/vibrato/legato kulağa doğru mu; okuma belirsizlikleri PROGRESS.md'de (2026-12-07 "Melody 2" kaydı)
+- [x] **Melody** + **Melody 2** cihazda çalışıyor (kullanıcı, 2026-12-07), commit `0deccf5c`. Açık kalan: notalar sayfayla birebir mi (belirsiz ölçüler PROGRESS.md'de)
+- [ ] **Melody 1–3** çok şarkılı + pencereli çalarla yeniden derlendi (2972 B): tek şarkıda liste atlanıyor mu, EXIT çıkıyor mu; Melody 3 ilk kez denenecek
+- [x] **Moonlight 3** Melody Box'ta cihazda çalışıyor (kullanıcı, 2026-12-08)
+- [x] **Melody Box** (Melody 1, Melody 2, Moonlight 3) cihazda çalışıyor (kullanıcı, 2026-12-08)
+- [ ] **Med Cezir** (Ceza) Melody Box'a: kullanıcıdan nota / tab / MIDI bekleniyor
+- [ ] Kullanıcı onaylarsa: Ay Işığı 3. bölümün **tamamı** (200 ölçü, PDF s. 4–10'un OMR'ı) ayrı app; tekrarlar ve repriz için asset'te ölçü/blok tekrar biçimi gerekebilir (3840 B sınırı)
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -72,8 +76,10 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | `App/apps/delve` | Deep Delve | 0.1 | 3984 B (**112 B boş**) + 739 B asset; host testleri temiz; ilk cihaz turu yapıldı | sıra tabanlı zindan oyunu: seviye/XP, HP/ATK/DEF, 8 canavar, iksir/silah/zırh/altın, 8×8 sprite + ölü bölgeli kamera, kat tohumdan üretiliyor, 16 B kayıt = merdiven checkpoint'i, ölünce son kayıt, müzik + efekt (`lib/music.h`, `1` aç/kapa, kapalı başlar). Yeni özellik için yer yok: ayrı app (handoff) ya da sıkıştırma |
 | `App/apps/lib` | — | — | ortak kaynak kütüphanesi | `music.h` (kesintisiz müzik + efekt), `music_assets.py`; `melody_player.h` + `melody_assets.py` (melodi app'lerinin ortak çaları + nota yazımı); kurallar `lib/README.md` |
 | `App/apps/fpstest` | FPS Test | 0.1 | derlendi (1788 B), cihazda denenmedi | her karede kayan blok, kare süresi ms ayarı (`cycles_48mhz` ile), ölçülen fps + blit süresi; LCD'nin gerçek sınırını görmek için. Sonraki adım (istenirse): ekran SPI bölücüsü 64 → 16/8 denemesi |
-| `App/apps/melody` | Melody | 0.1 | 2124 B + 388 B asset; ilk sürüm cihazda çalışıyor | nota sayfasından transkript melodi (32 ölçü, 170 nota) + kayan piano roll; tempo/loop; çalar `lib/melody_player.h`, şarkı `gen_assets.py` `BARS` |
-| `App/apps/melody2` | Melody 2 | 0.1 | 2136 B + 386 B asset, cihazda denenmedi | gitar solosu tab'ından (33 ölçü, ♩=120, 162 nota): bend ½/tam, vibrato, legato; aynı çalar |
+| `App/apps/melody` | Melody | 0.1 | 2972 B + 419 B asset; tek şarkılı sürüm cihazda çalışıyor | nota sayfasından transkript melodi (32 ölçü, 170 nota) + kayan piano roll; tempo/loop; çalar `lib/melody_player.h`, şarkı `gen_assets.py` `BARS` |
+| `App/apps/melody2` | Melody 2 | 0.1 | 2972 B + 417 B asset; tek şarkılı sürüm cihazda çalışıyor | gitar solosu tab'ından (33 ölçü, ♩=120, 162 nota): bend ½/tam, vibrato, legato; aynı çalar |
+| `App/apps/melody3` | Melody 3 | 0.1 | 2972 B + 417 B asset, cihazda denenmedi | Melody 2'nin efektsiz hâli: notalar `melody2/gen_assets.py`'den okunup bayraklar siliniyor (tek kopya) |
+| `App/apps/melodybox` | Melody Box | 0.1 | 3052 B + 2233 B asset; cihazda çalışıyor | Melody 1–2 + Moonlight 3 (Beethoven, 3. bölüm serimi, 64 ölçü, `moonlight.py`) tek app'te, listeden seçmeli; en fazla 13 şarkı, asset alanı (2 B/nota) sınırlıyor |
 | `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan

@@ -31,7 +31,8 @@ and three lines in `melody_app.c`. The player is `../lib/melody_player.h`,
 the notation (`A4:8`, `Bb5:4.`, ties `~`, triplets `t8`, bends and
 vibrato `/b /B /v`, legato `/l`) is described in
 `../lib/melody_assets.py`. The build checks that every bar adds up to 4/4.
-Another song = a copy of this folder (see `melody2`).
+Another song = a copy of this folder (see `melody2`); several songs in one
+app: `melodybox`.
 
 The current melody is transcribed from a sheet (treble clef with an 8
 below, played at written pitch), bars 1-32; the sheet's bar 33 is bar 14

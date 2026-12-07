@@ -67,6 +67,16 @@ can become its own app, reached with `handoff()`:
 
 ## melody_player.h
 
-Users: `melody`, `melody2`. Each is a `gen_assets.py` with its bars and a
-three-line `<app>_app.c`; see the top of `melody_player.h` and
-`melody_assets.py`.
+A melody app is a `gen_assets.py` (one `song()` or several, `build()`) and
+a three-line `<app>_app.c`; see the top of `melody_player.h` and
+`melody_assets.py`. One song plays at once; several open on a list (up to
+13, as long as they fit the 3840 B asset area: a 32-bar tune is ~390 B,
+two bytes a note). The player reads the chosen song's note table onto the
+stack and its notes 128 at a time (256 B) around the one playing, so one
+song may fill the assets. A song spanning more than 31 semitones is
+"wide": up to 63, without bends or vibrato.
+
+Users: `melody`, `melody2`, `melody3` (melody2's bars without flags), one
+song each; `melodybox`, Melody and Melody 2, imported from those apps'
+`gen_assets.py` (`SONG`), and Moonlight 3 (`melodybox/moonlight.py`, a
+wide song of 624 notes).

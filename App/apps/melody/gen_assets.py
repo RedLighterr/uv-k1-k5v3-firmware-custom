@@ -6,7 +6,7 @@
 import os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from lib.melody_assets import melody
+from lib.melody_assets import song, build
 
 # Transcribed from a sheet: 4/4, treble clef with an 8 below, played at
 # written pitch; one string per bar (bar 1 = the eighth-note pickup,
@@ -46,5 +46,7 @@ BARS = [
     "A5:8 G5:8 G5:8 F5:8 F5:8 E5:8 E5:8 C5:8",         # 32
 ]
 
+SONG = song("MELODY 1", bpm=100, pickup=6, bars=BARS)
+
 if __name__ == "__main__":
-    melody("MELODY", bpm=100, pickup=6, bars=BARS).main()
+    build("MELODY", [SONG]).main()

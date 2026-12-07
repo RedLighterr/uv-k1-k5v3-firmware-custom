@@ -2,6 +2,51 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-08 — Melody Box commit
+
+Kullanıcı: 3 şarkılı Melody Box cihazda çalışıyor, "commit at". Commit: çok şarkılı + pencereli çalar, geniş şarkı modu, Melody 3, Melody Box (Melody 1, Melody 2, Moonlight 3), dokümanlar. `delve/` ve `fpstest/` commit'e girmedi (ayrı işler).
+
+## 2026-12-08 — Moonlight 3 cihazda çalışıyor; Melody 3 Melody Box'tan çıktı
+
+Kullanıcı: Moonlight 3 cihazda çalışıyor (pencereli çalar ve geniş şarkı modu da böylece doğrulandı). "Melodi 3'ü Melody Box'tan kaldırabiliriz": liste artık Melody 1, Melody 2, Moonlight 3 (3052 B + 2233 B asset). Melody 3 ayrı app olarak duruyor. Config'teki şarkı başına tempo sıraya bağlı: Melody 3 için kaydedilmiş bir tempo varsa Moonlight 3'e geçer (bir kez elle düzeltilir). Kullanıcı Ceza – Med Cezir'i de istedi; notası/tab'ı yok, istendi. Commit'lenmedi.
+
+## 2026-12-08 — Melody Box'a Moonlight 3 (serim); çalar notaları pencereyle okuyor
+
+Kullanıcı: Ay Işığı Sonatı 3. bölüm PDF'i (MuseScore, 10 sayfa, 200 ölçü); "önce serim, sonra tamamı". Serim (ölçü 1–64, birinci volta dahil; tekrarı loop yapıyor) Melody Box'a 4. şarkı oldu. Commit'lenmedi.
+- **Notalar PDF'ten otomatik okundu** (scratchpad'de bir OMR betiği, PyMuPDF; repoya girmedi): MScore font glifleri (nota başı, değiştirici, nokta, sus, bayrak, anahtar) + vektör çizimler (porte çizgileri, saplar, kirişler, ek çizgiler). Her an çalan **en tiz nota** (iki el birlikte) alındı: sağ elin arpejleri ve teması, sağ el susarken (arpej ölçülerinin 1. vuruşu) sol elin basları. Süsleme notaları ve triller yok. 64 ölçünün hepsi 4/4 toplam kontrolünden geçiyor. Zor kısımlar: ikili aralıklarda yana kaymış nota başları (sapın yönü başa göre değil sapın ucundaki başa göre bulunuyor), sistemler arası ek çizgili notalar, notanın birkaç pt sağına ortalanmış susler.
+- `melodybox/moonlight.py`: `SONG = song("MOONLIGHT 3", 144, 48, BARS)`, 624 nota, G1–E6 (58 yarım ses).
+- **Geniş şarkı** (`lib/melody_assets.py`, `song_t.flags` `SONG_WIDE`): 31 yarım sesi aşan, efektsiz şarkıda nota baytı bit 0–5 perde (63'e kadar), bit 6 legato. Efektli geniş şarkı build'de reddediliyor.
+- **Çalar notaları pencereyle okuyor** (`lib/melody_player.h`): şarkının tamamı stack'e okunmuyor (`DATA_MAX` kalktı). Stack'te nota tablosu (`TAB_MAX` × 2 B) + 128 notalık pencere (256 B); çalan nota en az 16 nota geride, 64 nota ileride kalacak şekilde pencere `asset_read` ile yeniden okunuyor. Stack kullanımı şarkı boyundan bağımsız (~380 B; eskiden blok kadar, 388 B). Firmware'in boş stack'i ölçülmediği için bu yol seçildi; 200 ölçülük tam sürüm de böyle sığar.
+- Pencere mantığı Python'da simüle edildi: 4 şarkıda piano roll'da hiçbir görünen nota pencere dışında kalmıyor; Moonlight'ta tur başına ~12 okuma.
+- Boyutlar: Melody Box **3052 B + 2650 B asset**; Melody 1–3 **2972 B** (+419/417 B). Eski üç şarkının veri bloğu bayt bayt aynı (`flags` = 0).
+
+**Doğrulanmadı**
+- Cihazda hiçbiri. Moonlight: G1–A1 gibi çok pes basların küçük hoparlörde duyulup duyulmadığı; 144 BPM'de on altılıkların (≈104 ms, 20 ms boşluk) netliği; pencere yeniden okunurken (çalma sırasında `asset_read`) ritimde takılma olup olmadığı.
+- OMR çıktısı yer yer görüntüyle karşılaştırıldı, tamamı değil (ör. ölçü 7'deki çift C#4, 22–24'teki tekrar notaları).
+
+## 2026-12-07 — Melody Box: üç şarkı tek app'te, listeden seçmeli
+
+Kullanıcı: "seçmeli hale getir, üçünü de koy". Commit'lenmedi.
+- **Çalar çok şarkılı oldu** (`lib/melody_player.h`): şarkı bilgisi derleme sabiti değil, asset'teki dizinden (`SONGS`: şarkı başına 16 B `song_t`: blok yeri/boyu, nota sayısı, toplam tick, tablo boyu, en pes nota, ölçü sayısı, anakrüz, varsayılan tempo, piano roll ölçeği) ve başlıklardan (`T_TITLE`, büyük harf, ≤14 karakter) okunuyor. Yalnızca seçilen şarkının bloğu stack'e okunuyor (`DATA_MAX`).
+- Liste ekranı: UP/DOWN seç, MENU çal, 1–9 doğrudan, EXIT çık. Çalarken EXIT listeye döndürüyor. Durum çubuğunda listede app adı, çalarken şarkı adı.
+- Config 16 B: magic `0x6E`, loop, son şarkı, şarkı başına tempo (ilk 13 şarkı). Eski tek şarkılı config'ler (magic `0x6D`) varsayılana dönüyor.
+- Tek şarkılı app'ler aynı kodla: `SONG_COUNT == 1` ise liste yok, doğrudan çalıyor, EXIT çıkıyor.
+- `lib/melody_assets.py`: `song(title, bpm, pickup, bars)` + `build(guard, songs)` (eski `melody()` yerine). Her tek şarkılı app modül düzeyinde `SONG` tanımlıyor; `melodybox/gen_assets.py` üçünü import ediyor (notaların tek kopyası).
+- Boyutlar: tek şarkılı app'ler 2124/2136 → **2756 B** (+~620 B: çalışma anı alanları, liste, config; RAM değişkenleri de bütçeye sayılıyor), asset +31 B. **Melody Box 2836 B + 1253 B asset.**
+- Doğrulama: Melody'nin şarkı bloğu ilk (cihazda test edilen) sürümle byte byte aynı; Melody Box'taki üç blok tek şarkılı app'lerdekilerle aynı; dizin alanları beklenen değerlerde (`od` ile okundu).
+
+**Doğrulanmadı**
+- Hepsi cihazda: liste, geçişler, kayıt; tek şarkılı app'lerin yeni sürümü.
+
+## 2026-12-07 — Melody/Melody 2 commit; Melody 3 (efektsiz)
+
+Kullanıcı: ikisi de cihazda çalışıyor, commit at. Commit `0deccf5c` (push yok): `lib/`, `melody`, `melody2`, CLAUDE.md, notlar. `delve` ve `fpstest` dışarıda bırakıldı (cihaz testleri sürüyor, istenmedi). Notlar dosyası bütün olarak girdi; içinde onların kayıtları da var.
+- **Melody 3** (`App/apps/melody3`): Melody 2'nin efektsiz hâli. `gen_assets.py` notaları `melody2/gen_assets.py`'den import ediyor ve `/...` bayraklarını siliyor; notaların tek kopyası var. Bend + bırakma çiftleri yazılı perdeden iki nota oluyor. 2136 B + 386 B asset. Kontrol: 162 notanın hiçbirinde bayrak biti yok (Melody 2'de 51).
+- **Soru: bir app'e kaç şarkı sığar?** Sınır asset alanı, 3840 B (`APP_ASSET_MAX`). Şarkı başına nota 2 B + nota tablosu ~50–60 B; bu uzunlukta (~386 B) ~9 şarkı. Kodda ~1960 B boş, şarkı seçimi için yeterli. Çalar şu an tek şarkılı; çok şarkı için seçim ekranı + yalnızca seçilen şarkıyı stack'e okuma gerekir. Yapılmadı.
+
+**Doğrulanmadı**
+- Melody 3 cihazda.
+
 ## 2026-12-07 — Melody 2 (gitar solosu); ortak melodi çalar (lib)
 
 Kullanıcı Melody'yi cihazda denedi: "çalışıyor". İkinci bir nota sayfası verdi (gitar tab'ı, ♩=120, 33 ölçü: tapped/semi harmonikler, bend'ler, vibrato, P.M., triole'ler) ve bunu ayrı app olarak istedi. Commit'lenmedi.

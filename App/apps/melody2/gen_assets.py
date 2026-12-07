@@ -6,7 +6,7 @@
 import os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from lib.melody_assets import melody
+from lib.melody_assets import song, build
 
 # A guitar solo transcribed from a tab sheet: 4/4, quarter = 120, treble
 # clef with an 8 below, played at written pitch, no key signature; one
@@ -52,5 +52,7 @@ BARS = [
     "D5:2..~8/v",                                      # 33
 ]
 
+SONG = song("MELODY 2", bpm=120, pickup=48, bars=BARS)
+
 if __name__ == "__main__":
-    melody("MELODY2", bpm=120, pickup=48, bars=BARS).main()
+    build("MELODY2", [SONG]).main()
