@@ -2,6 +2,34 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — CSS Finder (CTCSS/DCS tespit) v0.1
+
+Release dokümanları commit'lenip push'landı (`780462c0`). CSS Finder commit'lenmedi.
+- **İnceleme:** Firmware'de bu iş zaten BK4819'un donanımsal CxCSS taraması ile yapılıyor (menüde R_CTCS/R_DCS taraması: `app/scanner.c`; tarayıcı: `app/chFrScanner.c`; sürücü: `driver/bk4819.c`). App aynı register dizisini `bk_write` ile kuruyor:
+  - REG_51 = 0x0300 (`BK4819_SetScanFrequency`: TX tonu kapalı, otomatik CTCSS/CDCSS bant genişliği kapalı)
+  - REG_37 = 0x1F0F ve REG_30 = 0 → 0xBFF1 (`BK4819_RX_TurnOn`)
+  - Sonuç okuma: REG_69 bit 15 = 0 → 23 bitlik DCS kelimesi (REG_69/6A); REG_68 bit 15 = 0 → CTCSS frekans kelimesi, `× 4843 / 10000` (0.1 Hz). Okuma her sonuçtan sonra yeniden kurularak 200 ms'de bir yapılıyor (firmware 210 ms).
+- **Kullanıcı kararları (soru-cevap):**
+  - Özellikler: tespit, ölçülen Hz değeri, hoparlör, son tonlar listesi, VFO'ya yazma.
+  - VFO'ya yazma iki tuşla: `MENU` RX+TX, `*` sadece TX (RX değişmiyor).
+  - Ad **CSS Finder**, ekranda **"YCE"** etiketi, README ve kaynakta TA6YCE imzası.
+- **Tasarım:**
+  - Sonuçlar yalnızca squelch açıkken okunuyor. CTCSS iki ardışık eşit okumada kabul ediliyor (firmware gibi), ±5 Hz içindeki en yakın standart tona eşleniyor. DCS geçerli bir Golay kelimesi olmalı.
+  - Liste 4 tonluk, en yeni başta. Ton canlıyken tekrar duyulursa sayaç artmıyor; 2 s söndükten sonra tekrar duyulursa artıyor.
+  - Seçim en yeni tonu takip ediyor; UP/DOWN ile seçilen ton liste kaysa da seçili kalıyor (`pinned`).
+  - VFO'ya yazma: `beam_get` → kod alanları değiştiriliyor → `vfo_stage` → app çıkıyor. API boyutu ve NULL kontrol ediliyor. Labs'ta BEAM köprüsü açık (`CMakePresets.json`); `vfotest` örneği hiçbir özel yetenek istemiyor.
+  - Tablolar (CTCSS 50, DCS 104) kodun içinde; asset yok.
+- **Host testleri** (`App/apps/cssfinder/test/run.sh`, Docker içindeki gcc, 64 bit olduğu için `_Static_assert` devre dışı):
+  - 104 DCS kodu × 23 dönüş, firmware'in `DCS_GetCdcssCode` mantığıyla birebir; 0 hata.
+  - **Öğrenilen:** 104 ters DCS kodunun **hepsi** havada başka bir normal kodla aynı bit dizisi (D023N = D047I, D025N = D244I, D754N = D116I). N ile I alıcıda ayırt edilemiyor. İlk taslaktaki "ters kod tespiti" dalı hiç çalışmayacaktı; kaldırıldı. Bunun yerine her normal kodun ters adı gösteriliyor (`DCS  = D047I`). Alias eşleşmesi 104 kodda iki yönde de doğru.
+  - CTCSS en yakın ton eşleştirmesi 60.0–259.9 Hz aralığında firmware ile birebir. Frekans hesabı ilk taslakta `(x*31739)>>16` idi; 8192 değerin 42'sinde 0.1 Hz sapıyordu. Firmware'in bölme servisi (`uidivmod`) ile tam hesaba geçildi.
+  - Liste ve seçim senaryosu (sahte `ticks_ms`): sayaç, sönme, seçim takibi, listeden düşme; beklendiği gibi.
+- Derleme: **2452 B** (1644 B boş), uyarı yok.
+
+**Doğrulanmadı**
+- Cihazda hiçbir şey denenmedi: gerçek CTCSS/DCS tespiti, `meas` değerinin doğruluğu, ekran yerleşimi, `vfo_stage` ile VFO'ya yazma (RX+TX / sadece TX).
+- Tarama modunda (REG_51 = 0x0300) squelch bitinin (REG_0C bit 1) normal çalıştığı.
+
 ## 2026-12-07 — APRS Link v0.1 release
 
 Faz 4 ve imza commit'lenip push'landı (`3657b8d9`). Ardından kullanıcının isteğiyle GitHub Release oluşturuldu:
