@@ -1,6 +1,17 @@
 # CSS Finder — tarama modu ve okunur tuş paneli (plan)
 
-Durum: **plan** (2026-12-07). Kod yazılmadı. Hedef app: `App/apps/cssfinder` (yalnızca alım). CSS Finder RL bu plandan etkilenmez.
+Durum (2026-12-07):
+- **Faz 1 (okunur panel) CSS Finder'da yapıldı** ve cihazda doğrulandı.
+- **Faz 2 + 3 ayrı bir app olarak yazıldı: CSS Scan** (`App/apps/cssscan`). Kod: 4084 B (12 B boş). Cihazda henüz denenmedi.
+
+### Karar değişikliği: tarama ayrı app (2026-12-07)
+
+Faz 2 (menü + aralık girişi) CSS Finder'a eklenince kod 4244 B oldu ve 4 KiB sınırını aştı; tarama motoru ~450 B daha istiyordu. Kullanıcıya dört seçenek sunuldu: ayarlar ayrı app, aralık girişini sadeleştirmek, tarama ayrı app, önce sıkıştırma. Kullanıcı **"tarama ayrı app olsun"** dedi:
+- **CSS Finder** Faz 1 haliyle kaldı (3084 B). Faz 2 değişiklikleri geri alındı.
+- **CSS Scan** = CSS Finder + mini menü + aralık girişi + tarama motoru. Sığması için:
+  - Özellik kaybettirmeyen adımlar: ton tabloları asset'ten yığına; liste ve kilitler yığına; API pointer'ı yerel değişkende; Start/End sıralı tutuluyor; tekrarlayan bir metin kısaltıldı.
+  - Kullanıcının onayladığı kesintiler: tuş panelinde 1 px boşluk yok (çerçeve var, sayfada 7 tuş); menüde Skip/Lock satırları yok (`3`/`9` tuşları var); DCS ters adı satırı yok; frekans girişi noktasız gösteriliyor (`1455`).
+- Aşağıdaki tasarım CSS Scan için geçerli; yukarıdaki kesintiler hariç.
 
 ## İstek
 
