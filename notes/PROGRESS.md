@@ -2,6 +2,99 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — Melody 2 (gitar solosu); ortak melodi çalar (lib)
+
+Kullanıcı Melody'yi cihazda denedi: "çalışıyor". İkinci bir nota sayfası verdi (gitar tab'ı, ♩=120, 33 ölçü: tapped/semi harmonikler, bend'ler, vibrato, P.M., triole'ler) ve bunu ayrı app olarak istedi. Commit'lenmedi.
+- **Ortak çalar:** Melody'nin kodu `lib/melody_player.h`'a, nota ayrıştırıcı `lib/melody_assets.py`'ye taşındı. Her melodi app'i artık `gen_assets.py` (BARS) + 3 satırlık `<app>_app.c`. Taşımadan hemen sonra Melody'nin `.bin`'i ve asset'i, cihazda test edilen sürümle **byte byte aynı** çıktı (`cmp`).
+- **Efektler (çalara eklendi):** nota baytının boş 3 biti kullanıldı. bit 5 legato (nota sonunda 20 ms sessizlik yok), bit 6–7: bend +1 / +2 yarım ses (128 ms'de kayarak çıkar, sonra kalır) ya da vibrato (±çeyrek ton, 128 ms periyot, `el & 127` ile bölmesiz). Efekt her 10 ms'de yalnızca REG_71'e yazılıyor. Bend + bırakma = iki nota. Notasyon: `/b /B /v /l`. Ayrıca `t4` ve çift nokta (`2..`) eklendi.
+- Piano roll yüksekliği şarkının aralığına göre ölçekleniyor (en fazla 1,5 px/yarım ses). Melody'de değişmedi (aynı 1,5 px); Melody 2 (D4–G6, 30 yarım ses) ≈1,1 px.
+- Durum çubuğundaki `LOOP` başlık uzunluğuna göre konumlanıyor (Melody'de yine x=32).
+- Boyutlar: **Melody 1992→2124 B** (efekt kodu, +132 B; asset aynı 388 B), **Melody 2: 2136 B + 386 B asset**, 162 nota.
+- Melody 2'de çalınmayanlar: slide'lar, P.M., aksan/staccato, 18. ölçünün ¼ ton bend'leri (½ olarak çalınıyor). Harmonikler yazıldıkları perdeden. Bend'li notada vibrato yok (nota başına tek efekt).
+
+**Doğrulanmadı**
+- Melody'nin yeni sürümü cihazda (efektsiz şarkıda davranış aynı olmalı, ama kod değişti).
+- Melody 2 cihazda: bend/vibrato kulağa doğru geliyor mu, legato geçişleri tıklıyor mu.
+- Okuma belirsizlikleri: 1–7. ölçülerdeki harmonik perdeleri (G6/F6/E6/D6 okundu), 9. ölçü P.M. notaları (D4 A4 G4), 11. ölçü triole ritmi, 13. ölçü alt notalar (F4/D4), 16–17. ölçü ritmi ve 17'deki ♭/♮ dizisi (Db6/D6 okundu), 21. ölçü ikinci nota (B5), 26/28. ölçü P.M. notası (A4).
+
+## 2026-12-07 — Melody: nota sayfasından melodi çalan app
+
+Kullanıcı bir nota sayfası (re minör, 4/4, sol anahtarı altında 8, 33 ölçü) verdi ve bunu çalan bir app istedi. Commit'lenmedi.
+- `App/apps/melody/` (`Melody` v0.1): **1992 B + 388 B asset**, uyarı yok. Yalnızca alım, TX yok.
+- Notalar `gen_assets.py`'de ölçü ölçü yazıldı (`BARS`). Derleme her ölçünün 4/4'e (ilk ölçü 1/8'lik anakrüz) tuttuğunu kontrol ediyor; 32 ölçünün hepsi tuttu. 170 nota.
+- `lib/music.h`'ın şarkı formatı yetmedi: D4 yok (E4'ten başlıyor), 5/16'lık bağlar ve triole 16'lıklar yok. Bu yüzden yalnızca ton üreteci (`mus_enable/mus_tone/mus_mute`) kullanıldı, sıralayıcı app'in kendi kodu. Format: {perde, tick} çiftleri, 1 tick = 1/48 birlik, bağlı notalar birleştirilmiş. Kütüphaneye dokunulmadı, yalnızca `lib/README.md`'deki kullanıcı listesine eklendi.
+- Tek sesli: 29. ölçüde yalnızca üst ses çalınıyor. Nota sayfasında yazılı perdeden çalınıyor (D4–C6); "8" anahtarının gerçek oktavına inilmedi, küçük hoparlörde daha iyi duyulsun diye.
+- 33. ölçü 14. ölçünün aynısı ve sayfa orada bitiyor: çalınmıyor, şarkı 32. ölçüde bitiyor (loop açıksa baştan).
+- Ekran: ölçü no/toplam, BPM, kayan piano roll (çalan nota kalın, ölçü çizgileri noktalı), ilerleme çubuğu, durum + nota adı.
+- Tuşlar: MENU çal/duraklat, `*` baştan, UP/DOWN tempo ±5 (40–240, varsayılan 100), `1` loop; tempo ve loop kaydediliyor.
+
+**Doğrulanmadı**
+- Cihazda: ses, tempo doğruluğu, ekran kayması, tuşlar.
+- Nota okuması görüntüden yapıldı. Belirsiz yerler: 29. ölçü üst sesin perdesi (A5/Bb5 okundu), 31. ölçünün ritmi (G5 4. + A G F triole + G5 4. + A5 8 okundu), 5. ölçü sonundaki 8'lik (A4 okundu).
+- Tempo sayfada yazmıyor; 100 BPM tahmin.
+
+## 2026-12-07 — Deep Delve: yön düzeltmesi, kamera, müzik; ortak kütüphane (lib)
+
+Kullanıcı cihazda denedi: yukarı/aşağı ters; her adımda ekran kaydığı için ghosting göz yoruyor. Ayrıca sordu: app'ler arası köprü nasıl çalışıyor, framework ayrı app olabilir mi, müzik yapılabilir mi. Her konu ayrı soruldu. Commit'lenmedi.
+- **Yön:** `2` yukarı, `8` aşağı (tuş takımındaki gibi).
+- **Kamera:** kullanıcının seçimi ölü bölge. Görünümün 4–11. sütunları ve 2–3. satırları içinde ekran sabit; dışına çıkınca 1 kare kayıyor. Tuğla duvar kaldı (kullanıcı tercihi).
+- **Köprüler (kaynaktan):** RAM'de aynı anda tek app var. `handoff` mevcut app'i kapatıp hedefi yüklüyor; yalnızca ≤32 B mesaj ve 16 B config taşınıyor. Bir app başka bir app'in fonksiyonunu çağıramaz. Loader ekran tamponuna dokunmuyor (~1 KB gizli kanal), ama belgelenmemiş.
+- **Framework kararı:**
+  - Ortak kod kaynak kütüphanesi olarak `App/apps/lib/` altında, header-only.
+  - Büyük ekranlar (dükkan, envanter) gerekirse ayrı app + handoff; oyun 32 B + kayıttan kendini kurar.
+  - Küçük hesaplar (kritik vb.) kütüphanede kalır.
+  - Kullanıcının "hesap app'ine gidip gelme" fikri tartışıldı; seçilen: yalnızca büyük ekranlar ayrı app.
+  - Kurallar `lib/README.md`'de, özeti CLAUDE.md'de.
+- **Müzik:** `lib/music.h`.
+  - Hell Maze yöntemi: ton üreteci bir kez hazırlanıyor, nota için yalnızca REG_71 frekansı ve REG_50 sessize alma yazılıyor, oyun beklemiyor.
+  - Şarkı formatı 1 bayt/nota (3 bit süre + 5 bit perde, E4–A6) ve bir birim ms.
+  - Efektler 2'nin kuvveti uzunlukta kayma; bölme yok.
+  - `lib/music_assets.py` okunur nota yazımından asset üretiyor.
+  - Deep Delve'de özgün başlık, zindan (döngü) ve ölüm melodileri ile 7 efekt (vuruş, hasar, öldürme, eşya, iksir, seviye, merdiven).
+  - `1` aç/kapa; ayar kayıtta (`save_t.snd`), ilk seferde kapalı.
+- **Boyut:** müzikle 4484 B'a çıktı (+388 taşma). Sıkıştırıldı, **3984 B** oldu (112 B boş):
+  - 8-bit yereller `int`/`unsigned` yapıldı.
+  - Kamera tek bir `follow()` fonksiyonuna indi.
+  - Canavar hareketi `step()` ile yazıldı.
+  - Başlık ve ölüm ekranları `line()` ile çiziliyor; başlıkta seviye gösterilmiyor.
+  - Asset'ler tek okumayla yığına alınıyor.
+  - Efekt kayması bölme yerine kaydırmayla hesaplanıyor.
+- **Host testi:** 66.000 kat; 3 şarkının sonu/döngüsü ve efektin bitişi; 900.000 tur rastgele oyun (ses aç/kapa dahil); hatalı yazmaç yazımı yok. Test 120 sn sınırıyla çalışıyor (bir çalıştırma 5 dk'yı aşmıştı; tekrarında süre içinde bitti, sebebi bulunamadı).
+
+**Doğrulanmadı:** cihazda ses (yüksekliği, notaların temizliği), çıkışta alıcının geri gelmesi, kameranın ghosting'e etkisi.
+
+## 2026-12-07 — Deep Delve: zindan oyunu
+
+Kullanıcı kendi oyunumuzu istedi: zindan kaşifi, RPG öğeleri ve kayıt sistemiyle. Kararlar soru-cevapla alındı: ölünce **son kayıttan devam**, **8×8 sprite + kayan harita**, **İngilizce** metinler. Commit'lenmedi.
+- **Kısıt:** app kayıt alanı yalnızca **16 B** (`APP_CONFIG_LOCAL_MAX`). Bu yüzden harita kaydedilmiyor; kat `tohum × derinlik`ten deterministik üretiliyor. Kayıt, merdivende alınan checkpoint (sürüm, derinlik, tohum, seviye, HP, XP, altın, silah, zırh, iksir, en derin). Devam ya da ölüm → katın başı.
+- `App/apps/delve`:
+  - 3624 B kod, 559 B asset (16 sprite, 8 canavar, metinler).
+  - Harita 32×18 (576 B), sprite ve canavar tabloları `app_main` yığınında. AF Scope yığında 1280 B tutuyor, emsal var.
+  - Kat: 8 oda + L koridor. Görüş: 3 kare açılıyor, canavarlar 5 karede görünüyor ve kovalıyor.
+  - Tuşlar 2/4/6/8, 5, 0 iksir, MENU merdiven.
+- **Host testi** (`test/run.sh`, ASan/UBSan): 66.000 kat (kenar duvar, merdiven erişilebilir, canavar yerleşimi, determinizm) ve 900.000 tur rastgele oyun. Temiz.
+- Bilinen: kayıt yalnızca EXIT ile flash'a yazılıyor (firmware kuralı). Oyun içindeyken telsizi kapatmak son çıkıştan beri inilen katları kaybettirir.
+
+**Doğrulanmadı:** cihazda hiçbir şey: sprite'ların okunurluğu, tuşlar, denge.
+
+## 2026-12-07 — FPS Test app'i; işlemci saati ve LCD hızı incelemesi
+
+Kullanıcı: SystemInfo 48 MHz diyor, 72 MHz'e çıkarılabilir mi? Oyunlar ~5 FPS gibi görünüyor. Commit'lenmedi.
+- **72 MHz:** PY32F071 donanım olarak destekliyor (HSI 24 MHz × PLL ×3, flash 2 bekleme döngüsü). Ama saati bootloader kuruyor (`Core/Src/main.c:70`) ve her şey 48 MHz'e göre ayarlı: SysTick/`delay_ms`, arka ışık PWM'i, ses zamanlayıcısı, UART, ADC, flash zamanlaması, LCD SPI. Firmware'e dokunmadan kalıcı olarak yapılamaz; kazancı da az. RCC yazmaçları güç kesilince sıfırlandığından app içi geçici "turbo" kalıcı iz bırakmaz. Yapılmadı.
+- SystemInfo'daki 48 değeri koda sabit yazılmış (`sysinfo_app.c:330`), ölçülmüyor.
+- **LCD:** SPI1 bölücüsü `DIV64` (750 kHz). Firmware'e göre tam ekran gönderimi 11 ms sürüyor. K5Viewer bağlı değilken `blit_full` ek gecikme eklemiyor. Oyun döngüleri 20–40 ms bekliyor, yani 25–50 kare/s. Görülen "5 FPS" muhtemelen oyunların adım hızından (Snake 120 ms'de bir hücre) ve STN LCD'nin yavaş tepkisinden kaynaklanıyor.
+- **FPS Test** (`App/apps/fpstest`, 1788 B, uyarı yok):
+  - Her karede kayan 16×16 bir blok.
+  - Kare süresi 0–999 ms (0 = max); `cycles_48mhz` ile zamanlanıyor çünkü `delay_ms` 10 ms çözünürlüklü.
+  - Adım 1–9 px.
+  - Saniyede bir ölçülen fps, kare süresi ve blit süresi gösteriliyor.
+  - Run ekranında UP/DOWN ile ±1 ms (basılı tutunca tekrar). MENU'de rakamla giriş. Ayar kaydediliyor.
+  - Yazmaçlara dokunmuyor.
+
+**Cihaz testi (kullanıcı, 2026-12-07):** `max`ta blit **12 ms** (tahmin 11 ms), **83 fps** (≈ 12,05 ms/kare). Kare süresinin neredeyse tamamı blit; çizim, tuş okuma ve metin ihmal edilebilir. Blok belirgin izli, yaklaşık 3 blok boyu iz bırakıyor. Darboğaz ekran hattı değil, LCD'nin piksel tepkisi. SPI hızlandırma ve 72 MHz netliği artırmaz.
+
+**Doğrulanmadı:** LCD tepki süresinin ölçümü, tuşlar, ayar kaydı.
+
 ## 2026-12-07 — Range Test planı
 
 Kullanıcı: iki telsizde aynı app olsun; biri PTT'ye basınca ping atsın, diğeri hemen cevap versin, gidiş-dönüş süresinden mesafe ölçülsün. Plan yazıldı: [RANGE_TEST_PLAN.md](RANGE_TEST_PLAN.md). Kod yazılmadı.

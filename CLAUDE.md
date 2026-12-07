@@ -35,7 +35,10 @@ notes/                    proje dokümanları (upstream /docs'u gitignore'luyor,
   WORKFLOW.md             derleme, yükleme, test akışı
 App/apps/<bizim-app>/     kendi app'lerimiz (liste: notes/TODO.md "Bizim app'ler")
 App/apps/aprslink_profile.h  APRS Link ailesinin ortak başlığı (aprs_profile.h kopyası)
+App/apps/lib/             oyunlar için ortak kaynak kütüphanesi (music.h …); kurallar lib/README.md
 ```
+
+> **App'ler arası:** RAM'de aynı anda tek app var; bir app başka bir app'in fonksiyonunu çağıramaz. Ortak kod kaynak olarak paylaşılır (`App/apps/lib/`, header-only). Büyük ekranlar (dükkan, envanter) gerekirse ayrı app olur ve `handoff` ile geçilir; yalnızca 32 B mesaj + 16 B config taşınır (karar 2026-12-07).
 
 > **Klasör kuralı:** CLAUDE.md kökte kalır. Diğer tüm bizim `.md` dosyalarımız `notes/` altında. Upstream dosyalarına (README.md, firmware kaynakları, mevcut app'ler) gerekmedikçe dokunulmaz; dokunmak gerekirse önce kullanıcıya sor.
 

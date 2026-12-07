@@ -28,6 +28,18 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 - [~] **CSS Finder RL** (CSS Finder + röle tetik testi) — 3732 B; kalan cihaz testleri:
   - [ ] **Röle tetik testi:** önce ikinci telsizde CSS Finder açıkken simplex'te ofset ayarlı test → yayında doğru ton var mı (MIC açık ve kapalı); sonra gerçek rölede `RPT OPEN` / `No reply`; `NO OFFSET` engeli; 10 s sınırı
   - [x] `CSS FIND RL` başlığı ve CSS Finder ile yan yana kurulum (kullanıcı: "çalışıyor", 2026-12-07)
+- [~] **Deep Delve** cihaz testi:
+  - [x] İlk tur (kullanıcı, 2026-12-07): yukarı/aşağı ters → düzeltildi; her adımda tüm ekran kayınca ghosting göz yoruyor → ölü bölgeli kamera
+  - [ ] Ölü bölgeli kamera ghosting'i yeterince azaltıyor mu
+  - [ ] Ses: `1` aç/kapa, başlık/zindan/ölüm melodileri, efektler; çıkışta telsiz alıcısı geri geliyor mu (squelch açılınca ses)
+  - [ ] Sprite'lar okunuyor mu, merdiven, ölüm → kayıt, EXIT sonrası devam; denge (çok mu zor/kolay)
+- [~] **FPS Test** cihaz testi:
+  - [x] `max`ta blit **12 ms**; blok belirgin izli (~3 blok boyu iz) → sınır LCD'nin tepkisi (kullanıcı, 2026-12-07)
+  - [x] `max` fps: **83** (≈ 12,05 ms/kare; çizim + tuş okuma blit'e göre ihmal edilebilir) (kullanıcı, 2026-12-07)
+  - [ ] Tepki süresi ölçümü: Frame 100 ms + Step 9 → izdeki kopya sayısı × 100 ms
+  - [ ] Tuş tekrarı, menüde rakam girişi, ayar kaydı
+- [~] **Melody** cihaz testi: ilk sürüm çalışıyor (kullanıcı, 2026-12-07). Ortak çalara taşınan, efekt kodlu sürüm (2124 B) yeniden denenecek; melodi nota sayfasıyla aynı mı (belirsiz ölçüler: 5 sonu, 29, 31)
+- [ ] **Melody 2** cihaz testi: bend/vibrato/legato kulağa doğru mu; okuma belirsizlikleri PROGRESS.md'de (2026-12-07 "Melody 2" kaydı)
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -57,6 +69,11 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | `App/apps/cssfinder` | CSS Finder | 0.1 | CTCSS/DCS tespit + liste + VFO'ya yaz + sinyalde arka ışık + hoparlör ikonu + F tuş haritası; yalnızca alım; 3084 B + 126 B asset (okunur panel); host testleri `test/run.sh`; tespit cihazda çalışıyor | README'de kullanım |
 | `App/apps/cssfinderrl` | CSS Finder RL | 0.1 | CSS Finder + röle tetik testi (PTT, 4/6 ton, 3 mikrofon); 3732 B; `c872655d`'den ayrıldı | README'de kullanım |
 | `App/apps/cssscan` | CSS Scan | 0.1 | aralık tarama (PTT tetik, hızlı RSSI tarama, 10 Hz giriş) + CTCSS/DCS tespit + listede frekans + VFO'ya frekans+ton + `0` menü + `3`/`9` atla/kilitle; 4096 B (0 B boş) + 582 B asset; host testleri `test/run.sh`; 1. cihaz turunda RSSI sabit/oto-başlama bulundu, düzeltildi | README'de kullanım |
+| `App/apps/delve` | Deep Delve | 0.1 | 3984 B (**112 B boş**) + 739 B asset; host testleri temiz; ilk cihaz turu yapıldı | sıra tabanlı zindan oyunu: seviye/XP, HP/ATK/DEF, 8 canavar, iksir/silah/zırh/altın, 8×8 sprite + ölü bölgeli kamera, kat tohumdan üretiliyor, 16 B kayıt = merdiven checkpoint'i, ölünce son kayıt, müzik + efekt (`lib/music.h`, `1` aç/kapa, kapalı başlar). Yeni özellik için yer yok: ayrı app (handoff) ya da sıkıştırma |
+| `App/apps/lib` | — | — | ortak kaynak kütüphanesi | `music.h` (kesintisiz müzik + efekt), `music_assets.py`; `melody_player.h` + `melody_assets.py` (melodi app'lerinin ortak çaları + nota yazımı); kurallar `lib/README.md` |
+| `App/apps/fpstest` | FPS Test | 0.1 | derlendi (1788 B), cihazda denenmedi | her karede kayan blok, kare süresi ms ayarı (`cycles_48mhz` ile), ölçülen fps + blit süresi; LCD'nin gerçek sınırını görmek için. Sonraki adım (istenirse): ekran SPI bölücüsü 64 → 16/8 denemesi |
+| `App/apps/melody` | Melody | 0.1 | 2124 B + 388 B asset; ilk sürüm cihazda çalışıyor | nota sayfasından transkript melodi (32 ölçü, 170 nota) + kayan piano roll; tempo/loop; çalar `lib/melody_player.h`, şarkı `gen_assets.py` `BARS` |
+| `App/apps/melody2` | Melody 2 | 0.1 | 2136 B + 386 B asset, cihazda denenmedi | gitar solosu tab'ından (33 ölçü, ♩=120, 162 nota): bend ½/tam, vibrato, legato; aynı çalar |
 | `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan
