@@ -58,6 +58,7 @@ Detaylar (yükleme, test) → [notes/WORKFLOW.md](notes/WORKFLOW.md).
 - App çalışırken harici flash'a yazılmaz; `cfg_save` vb. yalnızca stage eder, çıkışta commit edilir.
 - Giriş: `__attribute__((section(".text.entry"), used)) void app_main(const app_api_t *api)`.
 - Döngüde `backlight_update()` ve periyodik `battery_sample()` çağır; EXIT ile çıkılabilsin.
+- **Radyo çipi BK4829** (UV-K1 / K5 v3). Register değerleri için **`App/driver/bk4829.c`**'ye bak, `bk4819.c`'ye (eski K5) **değil**: iki dosyada aynı fonksiyon adları var ama değerler farklı olabiliyor (ör. RX_TurnOn'da REG_37: 4829'da `0x9F1F`, 4819'da `0x1F0F`; yanlışı alıcıyı sağır etti, bkz. CSS Finder v0.1). Mümkünse sabit yazma: mevcut değeri `bk_read` ile oku, sakla, geri yaz (firmware'in `spectrum.c` kalıbı).
 - App korumasız native koddur: hatalı app radyoyu kilitleyebilir. Riskli register/flash işlerinde kullanıcıyı uyar.
 - **TX yapan kod:** yazmadan önce kullanıcıya söyle; frekans/güç/mod lisans ve mevzuata uygun olmalı (sorumluluk kullanıcıda).
 

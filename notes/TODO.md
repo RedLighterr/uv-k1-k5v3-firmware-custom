@@ -20,6 +20,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [ ] DCS'li bir sinyal: `D023N` + `= D047I`
   - [ ] `MENU` (RX+TX) ve `*` (sadece TX) → ana ekranda VFO'nun tonu doğru mu
   - [ ] `1` hoparlör, `2` temizle, UP/DOWN seçim (K1: LEFT/RIGHT)
+  - [ ] **Röle tetik testi:** önce ikinci telsizde CSS Finder açıkken simplex'te ofset ayarlı test → yayında doğru ton var mı (MIC açık ve kapalı); sonra gerçek rölede `RPT OPEN` / `No reply`; `NO OFFSET` engeli; 10 s sınırı
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
 - [ ] App'i K1 mini'de dene: ekran yerleşimi, tuşlar (K1'de UP/DOWN yerine LEFT/RIGHT olabilir → `nav_dir`), RSSI değerleri mantıklı mı
@@ -43,7 +44,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | `App/apps/rssimeter` | RSSI Meter | 0.1 | derlendi (532 B), cihazda denenmedi | frekans + dBm + bar + peak; asset yok |
 | `App/apps/aprslink` | APRS Link | 0.1 | MENU/PTT gönderim + kanal bekleme + 0 ayar + "YCE fix"; 4020 B (76 B boş) | [APRS_LINK_PLAN.md](APRS_LINK_PLAN.md) |
 | `App/apps/aprslinktx` | APRS Link TX | 0.1 | gönder-ve-dön + EXIT → Link, zamanlayıcı yok + "YCE fix"; 3144 B | profil bu app'in asset'inde |
-| `App/apps/cssfinder` | CSS Finder | 0.1 | CTCSS/DCS tespit + liste + VFO'ya yaz; 2452 B; host testleri `test/run.sh`; cihazda denenmedi | README'de kullanım |
+| `App/apps/cssfinder` | CSS Finder | 0.1 | CTCSS/DCS tespit + liste + VFO'ya yaz + sinyalde arka ışık + hoparlör ikonu + röle tetik testi (PTT, 4/6 ton, 3 mikrofon) + F tuş haritası; 3732 B; host testleri `test/run.sh`; tespit cihazda çalışıyor | README'de kullanım |
 | `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan

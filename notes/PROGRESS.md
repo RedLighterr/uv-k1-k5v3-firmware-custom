@@ -2,6 +2,64 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — CSS Finder: tuş haritası paneli
+
+Kullanıcı: arayüze, tuş haritasını açan tuşun yazdığı bir kısım. Commit'lenmedi.
+- **`F`** tuş haritası panelini açıyor: tam ekran, 9 satır 3x5 font, `HELP[][27]`. Panel açıkken **herhangi bir tuş sadece paneli kapatıyor**; panel açıkken PTT yayın başlatmıyor. Tespit arka planda devam ediyor.
+- Ana ekranda ilk liste satırının sağında (x=104) **`F:KEYS`** ipucu var; yayın sırasında gizleniyor. Liste boşken gösterilen iki satırlık tuş hatırlatması "No tones yet" oldu.
+- `HELP` satırları en fazla 25 karakter, dizi genişliği 27. Tam dolan bir dizgi NUL'unu uyarısız kaybedeceği için bir bayt pay bırakıldı. İlk taslakta bir satır 28 karakterdi; derlemeden önce düzeltildi.
+- Boyut **3452 → 3732 B** (364 B boş). Uyarı yok.
+
+**Cihaz testi (kullanıcı):** "çalışıyor": panel ve `F` tuşu K1 mini'de çalışıyor.
+
+Commit'lenip push'landı. Bu commit'te şunlar da var: REG_37 düzeltmesi, sinyalde arka ışık, hoparlör ikonu, röle tetik testi. Röle tetik testinin kontrol listesi ayrıca doğrulanmadığı için TODO'da açık kaldı.
+
+## 2026-12-07 — CSS Finder: röle tetik testi
+
+Kullanıcı: arka ışık ve hoparlör ikonu "çok iyi çalışıyor". Yeni istek: röle erişim tonunu PTT ile deneme. Bu ilk kez yayın yapan özellik. Commit'lenmedi.
+- **İnceleme (`radio.c`, `driver/bk4829.c`):**
+  - `tx_set_params` = `RADIO_SetTxParametersEx(true)`. VFO'nun TX frekansı, PA ve **en sonda VFO'nun kendi TX alt sesi** yazılıyor.
+  - `BK4819_PrepareTransmit` → `TxOn_Beep`: REG_30 = 0xC1FE, yani **mikrofon ADC'si açık** (bit 2) ve sesli kimlik verilebiliyor.
+  - BK4829'da TX alt sesi: CTCSS REG_51 = 0x9040, REG_07 = round(ton×206488/100000); DCS REG_51 = 0xA033, REG_07 = 2775, REG_08 = Golay kelimesinin düşük ve yüksek 12 biti.
+- **Soru-cevap kararları:**
+  - Röle açılırsa sadece gösterilecek.
+  - Ofset yoksa (TX = RX) yayın **engellenecek**.
+  - Yayın en fazla **10 s** sürecek.
+  - Test tonu: listede seçili ton ya da `4`/`6` ile 50 CTCSS arasında elle seçilen ton. Otomatik sırayla deneme **önerilmedi** (kimliksiz kısa yayınlar röleyi meşgul eder); kullanıcı elle seçimi seçti.
+  - Mikrofon `3` tuşuyla açılıp kapanacak ve **kaydedilecek**. Varsayılan açık.
+- **Uygulama:**
+  - `testTx()`: önce kontroller (test tonu var mı, `tx_freq != rx_freq`, `tx_state() == 0`). Ardından `tx_set_params` → `txSubAudio()` (VFO'nun alt sesinin üzerine test tonu yazılıyor) → mikrofon kapalıysa REG_30 bit 2 temizleniyor. PTT bırakılana ya da 10 s dolana kadar bekleniyor. Sonra `tx_end` → `rearm()`.
+  - Bırakıldıktan sonra 150–800 ms arasında squelch açılırsa (rölenin kuyruğu) `RPT OPEN <ton>`, açılmazsa `No reply <ton>`. Sonra `prevKey = PTT`; basılı kalan PTT yeniden tetiklemiyor.
+  - VFO'ya yazılmıyor.
+  - Ekran: yayın sırasında büyük `TX 88.5 Hz` ve altında `MIC ON/OFF - release`. Alt satırda `-87dBm TX88.5 MIC` ve frekans. Liste boşken iki satırlık tuş hatırlatması.
+  - Mesaj tablosu `MSG_TXT[][18]`. İlk yazımda genişlik 17 verilmişti: `"NO OFFSET - no TX"` 17 karakter olduğu için NUL'suz kalacaktı; derlemeden önce düzeltildi.
+  - Config 3 bayt oldu (magic, hoparlör, mikrofon kapalı). Eski 2 baytlık config'te mikrofon açık kalıyor.
+- Boyut **2504 → 3452 B** (644 B boş). Uyarı yok, host testleri temiz.
+- README: yayın uyarısı (kimlik bildir, röleyi meşgul etme), "Repeater trigger test" bölümü, mesaj tablosu, yanlış pozitif/negatif sınırlamaları.
+
+**Doğrulanmadı (cihaz)**
+- Test tonunun gerçekten yayında olduğu (ikinci bir alıcıda CSS Finder ile kontrol edilebilir).
+- Mikrofon kapalıyken tonun yine gittiği (REG_30 bit 2 yalnızca mikrofonu kesmeli).
+- Röle kuyruğu tespiti, 10 s sınırı, `NO OFFSET` engeli, `tx_end` sonrası CSS taramasının devam ettiği.
+
+## 2026-12-07 — CSS Finder: alıcı sağır kalıyordu (BK4829 REG_37)
+
+CSS Finder v0.1 commit'lenip push'lanmıştı (`d56e5e0d`). Bu düzeltme commit'lenmedi.
+- **Cihaz testi (kullanıcı):** Tonlu simplex yayında hiçbir şey algılanmadı. Sol alttaki RSSI −170 dBm civarında takılı kaldı.
+- **Teşhis:** −170 dBm = RSSI register'ı 0 (−160 + band düzeltmesi), yani app açıldıktan sonra alıcı zinciri çalışmıyordu. App, alıcıyı yeniden kurarken `driver/bk4819.c`'den kopyalanmış `RX_TurnOn` sabitlerini yazıyordu: REG_37 = 0x1F0F, REG_30 = 0xBFF1. Ama K1 / K5 v3 **BK4829** kullanıyor ve firmware **`driver/bk4829.c`** ile derleniyor (`App/CMakeLists.txt`). Orada REG_37 = **0x9F1F** (band gap, XTAL, DSP, LDO bypass). Yanlış değer alıcıyı sağır etti. REG_30, REG_51 ve CSS sonuç register'ları iki sürücüde aynı.
+- **Düzeltme:** REG_37'ye artık hiç yazılmıyor. REG_30 app açılışında okunuyor (loader `RADIO_SetupRegisters` ile alıcıyı açmış oluyor) ve yeniden kurmada `0 → kaydedilen değer` yazılıyor (`spectrum.c` kalıbı). 0 okunursa yedek olarak 0xBFF1 kullanılıyor. Boyut **2456 B**, host testleri temiz.
+- **Ders:** CLAUDE.md'ye ve OVERLAY_NOTLARI.md'ye eklendi: register değerleri için `bk4829.c`'ye bakılacak; mümkünse sabit yazmak yerine oku-sakla-geri yaz kalıbı kullanılacak.
+
+**Cihaz testi (kullanıcı):** "güzel": düzeltmeden sonra alıcı ve ton tespiti çalışıyor.
+
+**Kullanıcı istekleri (aynı gün):**
+- Sinyal gelince arka ışık açılsın: squelch kapalıdan açığa geçtiğinde `backlight_on()` ve ekran yenileme. Işık normal süresi dolunca sönüyor.
+- "SPK" yazısı yerine ikon: FoxHunt / APRS RX'in hoparlör ikonu (10 sütun) `status_line`'a x=64'ten kopyalanıyor. Pille çakışmadığı `_Static_assert` ile kontrol ediliyor.
+- Boyut **2504 B** (+48). Uyarı yok.
+
+**Doğrulanmadı**
+- Arka ışığın sinyal gelince açılması ve hoparlör ikonunun cihazda nasıl göründüğü.
+
 ## 2026-12-07 — CSS Finder (CTCSS/DCS tespit) v0.1
 
 Release dokümanları commit'lenip push'landı (`780462c0`). CSS Finder commit'lenmedi.

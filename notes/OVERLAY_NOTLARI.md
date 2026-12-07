@@ -43,6 +43,13 @@ Doğrulanmamış bilgiler **(doğrulanmadı)** ile işaretli.
 - Kalıcılık: `cfg_load/cfg_save` (≤ 16 B, çıkışta commit). `vfo_stage` (çıkışta VFO ayarla).
 - Diğer: `rand32`, `asset_read`, `handoff/handoff_read` (app'ten app'e geçiş), `serial_read/write/ctl` (USB-C CDC, `APP_CAP_SERIAL`).
 
+## Radyo çipi: BK4829
+
+- UV-K1 / K5 v3'te çip **BK4829**. Firmware `App/driver/bk4829.c` ile derleniyor (`App/CMakeLists.txt`). `App/driver/bk4819.c` eski K5'in sürücüsü; fonksiyon adları aynı ama register değerleri farklı olabiliyor.
+- Doğrulanmış fark: `BK4819_RX_TurnOn` REG_37'ye 4829'da **`0x9F1F`** (band gap, XTAL, DSP, LDO bypass), 4819'da `0x1F0F` yazıyor. CSS Finder v0.1 `0x1F0F` yazınca alıcı sağır kaldı: RSSI ≈ −170 dBm, yani RSSI register'ı 0 ve −160 + band düzeltmesi.
+- Güvenli kalıp: register'a sabit yazmak yerine loader'ın bıraktığı değeri oku, sakla, geri yaz (`spectrum.c:452-454`: `reg = read(30); write(30, 0); write(30, reg)`). Loader app'i başlatmadan önce `RADIO_SetupRegisters(true)` çağırıyor, yani alıcı açık ve doğru ayarlı oluyor.
+- CxCSS tarama (REG_51 = 0x0300, sonuç REG_68/69/6A) iki çipte aynı.
+
 ## Paketleme (`pack_app.py`)
 
 Önemli seçenekler: `--name` (≤ 16), `--ver`, `--api-min`, `--vma`, `--assets <bin>` (api-min ≥ 2),

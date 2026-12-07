@@ -6,7 +6,14 @@ CTCSS tone or DCS code the station is using, keeps the last tones it heard,
 and writes the one you pick to the VFO, for RX and TX or for TX only.
 
 Typical use: you hear a repeater or a group on a frequency and want to know
-which sub-audio tone or code to set to talk to it, or to filter it.
+which sub-audio tone or code to set to talk to it, or to filter it. It can
+also check a repeater's access tone: hold PTT to transmit with a test tone,
+release, and it tells whether the repeater opened.
+
+> [!CAUTION]
+> The trigger test transmits. Transmit only where your licence allows, and
+> identify: keep the microphone on and give your callsign. Do not tie up a
+> repeater with repeated tests.
 
 ## Use
 
@@ -19,12 +26,12 @@ which sub-audio tone or code to set to talk to it, or to filter it.
 ## Screen
 
 ```
-[CSS FINDER] YCE SPK        battery
+[CSS FINDER] YCE 🔈         battery    (speaker icon while the speaker is on)
         88.5 Hz               the live result (big)
    CTCSS  meas 88.4           what it is
-> 88.5 Hz        x3           the last tones heard, newest first,
+> 88.5 Hz        x3   F:KEYS  the last tones heard, newest first,
   D023N          x1           with how many times each was heard
--87dBm            145.50000   RSSI, frequency
+-87dBm TX88.5 MIC  145.50000  RSSI, test tone and microphone, frequency
 ```
 
 | Live result | Meaning |
@@ -34,7 +41,8 @@ which sub-audio tone or code to set to talk to it, or to filter it.
 | `NO TONE` | The squelch is open but no tone or code was found |
 | `----` | No signal (squelch closed) |
 
-The live result stays on screen for 2 s after the last reading.
+The live result stays on screen for 2 s after the last reading. The backlight
+turns on when a signal opens the squelch, then times out as usual.
 
 ## Keys
 
@@ -43,12 +51,44 @@ The live result stays on screen for 2 s after the last reading.
 | `UP` / `DOWN` | Select a tone in the list (UV-K1: `LEFT` / `RIGHT`). Without a choice, the newest tone is selected |
 | `MENU` | Write the selected tone to the VFO, **RX and TX**, and close |
 | `*` | Write the selected tone to the VFO, **TX only** (repeater access; RX is unchanged), and close |
+| `PTT` (held) | Trigger test: transmit with the test tone (below) |
+| `4` / `6` | Test tone down / up through the 50 standard CTCSS tones |
+| `3` | Microphone on / off during the test (saved) |
 | `1` | Speaker on / off (saved; the squelch gates it) |
 | `2` | Clear the list |
+| `F` | Key map panel (any key closes it; detection goes on). `F:KEYS` on the main screen recalls it |
 | `EXIT` | Close without writing |
 
 The write goes to the current VFO as a keypad entry would; the rest of the VFO
 (frequency, offset, power, bandwidth...) is kept.
+
+## Repeater trigger test
+
+Checks whether a tone opens a repeater, without changing the VFO.
+
+1. Set the VFO to the repeater (output frequency **and its offset**).
+2. Pick the test tone: the tone selected in the list, or `4` / `6` to step
+   through the standard CTCSS tones (from 88.5 Hz when the list has none).
+   The bottom row shows it: `TX88.5`. `UP` / `DOWN` in the list goes back to
+   the list's tone.
+3. Hold `PTT`: the radio transmits on the VFO's TX frequency with the test
+   tone instead of the VFO's own one. With the microphone on (`MIC`), give
+   your callsign; `3` turns it off for a silent carrier (`NOMIC`).
+4. Release `PTT`: the radio listens to the output. If the repeater's tail
+   opens the squelch within 0.8 s, line 2 shows `RPT OPEN 88.5 Hz`, else
+   `No reply 88.5 Hz`.
+5. To use the tone, select it and press `*` (TX only).
+
+| Message | Meaning |
+|---|---|
+| `NO OFFSET - no TX` | TX and RX frequencies are the same: the test would transmit on the repeater's output. Set the offset |
+| `TX denied` | The radio refuses to transmit on this VFO (TX lock, band, battery, not FM) |
+| `No test tone` | The list is empty and no tone was chosen with `4` / `6` |
+
+The transmission stops after 10 s even if `PTT` stays down. A repeater with a
+long hang time or someone else talking right after the release gives a false
+`RPT OPEN`; a repeater with no hang time at all drops at once and shows
+`No reply` even if the tone opened it. Repeat the test if in doubt.
 
 ## How it works
 
@@ -92,7 +132,7 @@ matching, and the tone list (`test/run.sh`, Docker).
 ./compile-app.sh cssfinder
 ```
 
-`build/Apps/CSSFinder.app`, 2452 B of 4096 B (v0.1), no assets.
+`build/Apps/CSSFinder.app`, 3732 B of 4096 B (v0.1), no assets.
 
 ## Credits and licence
 
