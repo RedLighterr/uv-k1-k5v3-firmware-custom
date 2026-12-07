@@ -2,6 +2,18 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-08 — Melody Box'a Med Cezir (akorlardan arpej)
+
+> Sonuç: keman gibi hâli cihazda çalışıyor (kullanıcı), commit'lendi.
+
+Kullanıcı: Ceza – Med Cezir'in akor + söz sayfasını gönderdi (C#m; C#m, G#m, F#m, B, E). Melodi yok (rap), bu yüzden `melodybox/medcezir.py` akorları kendi arpej düzenlememizle çalıyor: giriş 6 ölçü (C#m F#m C#m G#m C#m G#m, sekizlik), birinci kıta 15 ölçü (söz satırı başına bir ölçü, satırda birden çok akor varsa ölçü eşit bölünüyor, on altılık), nakarat "Kanadımı kırdılar…" 4 satır ×2, iki kez (sekizlik, üst ses vurgulu), kapanış C#m. Ölçüler kodla üretiliyor (`bar()`, `CHORD` voicing tablosu). 84 BPM, F#2–D#5 (geniş şarkı). Melody Box: 3052 B + **3174 B asset** (3840'tan 666 B boş). Commit'lenmedi.
+
+**Düzeltme (aynı gün):** kullanıcı "biraz garip" dedi, şarkının künyesi G#m, 167 BPM. Ton G#m olduğu için kapanış C#m yerine **G#m** (tonik; C#m onun iv'ü), tempo **84** (167'nin yarısı: bizim bir ölçümüz şarkının iki ölçüsü; satır başına bir ölçü varsayımıyla 92 biraz hızlıydı).
+
+**Keman gibi (aynı gün):** kullanıcı: "şarkı aslında kemanda çalınmış gibi sürekli notalar". Arpej kaldırıldı: her ölçü iki yarımlık (birden çok akorlu ölçüde akor başına bir nota), hepsi **legato + vibrato**. İlk nota bir öncekine en yakın akor sesi (yumuşak ses yürüyüşü), ikincisi akorun bir sonraki sesi; yön her ölçüde dönüyor (inip çıkan cümleler). Kıta G#4–G#5, nakarat C#5–C#6 (daha tiz), kapanış G#4 birlik. Bas yok: aralık 31 yarım sesin altında kaldığı için vibrato kullanılabiliyor (geniş şarkıda efekt yok). Melody Box asset **2448 B**.
+
+**Doğrulanmadı**: cihazda; şarkının tanınır olup olmadığı (yalnızca akorlar şarkıdan; ölçü başına satır varsayımı, gerçek akor süreleri bilinmiyor); tempo.
+
 ## 2026-12-08 — Melody Box commit
 
 Kullanıcı: 3 şarkılı Melody Box cihazda çalışıyor, "commit at". Commit: çok şarkılı + pencereli çalar, geniş şarkı modu, Melody 3, Melody Box (Melody 1, Melody 2, Moonlight 3), dokümanlar. `delve/` ve `fpstest/` commit'e girmedi (ayrı işler).

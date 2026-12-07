@@ -78,5 +78,6 @@ song may fill the assets. A song spanning more than 31 semitones is
 
 Users: `melody`, `melody2`, `melody3` (melody2's bars without flags), one
 song each; `melodybox`, Melody and Melody 2, imported from those apps'
-`gen_assets.py` (`SONG`), and Moonlight 3 (`melodybox/moonlight.py`, a
-wide song of 624 notes).
+`gen_assets.py` (`SONG`), Moonlight 3 (`melodybox/moonlight.py`, a wide
+song of 624 notes) and Med Cezir (`melodybox/medcezir.py`, a legato line
+with vibrato built from a chord chart).

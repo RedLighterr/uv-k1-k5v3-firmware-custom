@@ -42,7 +42,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 - [ ] **Melody 1–3** çok şarkılı + pencereli çalarla yeniden derlendi (2972 B): tek şarkıda liste atlanıyor mu, EXIT çıkıyor mu; Melody 3 ilk kez denenecek
 - [x] **Moonlight 3** Melody Box'ta cihazda çalışıyor (kullanıcı, 2026-12-08)
 - [x] **Melody Box** (Melody 1, Melody 2, Moonlight 3) cihazda çalışıyor (kullanıcı, 2026-12-08)
-- [ ] **Med Cezir** (Ceza) Melody Box'a: kullanıcıdan nota / tab / MIDI bekleniyor
+- [x] **Med Cezir** (Melody Box 4. şarkı, keman gibi legato + vibrato) cihazda çalışıyor (kullanıcı, 2026-12-08)
 - [ ] Kullanıcı onaylarsa: Ay Işığı 3. bölümün **tamamı** (200 ölçü, PDF s. 4–10'un OMR'ı) ayrı app; tekrarlar ve repriz için asset'te ölçü/blok tekrar biçimi gerekebilir (3840 B sınırı)
 - [ ] `build/Apps/RSSIMeter.app`'i radyoya yükleme yöntemini doğrula
       (aday: UV Studio — https://armel.github.io/uvstudio/ ; firmware tarafı UART komutları `0x0730–0x0736`)
@@ -79,7 +79,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
 | `App/apps/melody` | Melody | 0.1 | 2972 B + 419 B asset; tek şarkılı sürüm cihazda çalışıyor | nota sayfasından transkript melodi (32 ölçü, 170 nota) + kayan piano roll; tempo/loop; çalar `lib/melody_player.h`, şarkı `gen_assets.py` `BARS` |
 | `App/apps/melody2` | Melody 2 | 0.1 | 2972 B + 417 B asset; tek şarkılı sürüm cihazda çalışıyor | gitar solosu tab'ından (33 ölçü, ♩=120, 162 nota): bend ½/tam, vibrato, legato; aynı çalar |
 | `App/apps/melody3` | Melody 3 | 0.1 | 2972 B + 417 B asset, cihazda denenmedi | Melody 2'nin efektsiz hâli: notalar `melody2/gen_assets.py`'den okunup bayraklar siliniyor (tek kopya) |
-| `App/apps/melodybox` | Melody Box | 0.1 | 3052 B + 2233 B asset; cihazda çalışıyor | Melody 1–2 + Moonlight 3 (Beethoven, 3. bölüm serimi, 64 ölçü, `moonlight.py`) tek app'te, listeden seçmeli; en fazla 13 şarkı, asset alanı (2 B/nota) sınırlıyor |
+| `App/apps/melodybox` | Melody Box | 0.1 | 3052 B + 2448 B asset; 3 şarkılı hâli cihazda çalışıyor | Melody 1–2 + Moonlight 3 (Beethoven, 3. bölüm serimi, 64 ölçü, `moonlight.py`) + Med Cezir (akorlardan keman gibi legato çizgi, `medcezir.py`) tek app'te, listeden seçmeli; en fazla 13 şarkı, asset alanı (2 B/nota) sınırlıyor |
 | `App/apps/aprslinked` | APRS Link Ed | 0.1 | Edit kopyası + "YCE fix"; 3396 B | proxy hedefi `APRS Link TX` |
 
 ## Tamamlanan
