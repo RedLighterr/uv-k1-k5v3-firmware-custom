@@ -21,7 +21,7 @@ Durum: `[ ]` açık · `[~]` devam ediyor · `[x]` bitti
   - [ ] `MENU` (RX+TX) ve `*` (sadece TX) → ana ekranda VFO'nun tonu doğru mu
   - [ ] `1` hoparlör, `2` temizle, UP/DOWN seçim (K1: LEFT/RIGHT)
 - [ ] **CSS Finder tarama modu + okunur panel** — plan: [CSS_FINDER_SCAN_PLAN.md](CSS_FINDER_SCAN_PLAN.md)
-  - [ ] Faz 1: asset altyapısı + sayfalı büyük fontlu panel
+  - [x] Faz 1: asset altyapısı + sayfalı büyük fontlu panel (çerçeveli hücre, 1 px boşluk, sayfa okları) — cihazda doğrulandı (3084 B + 126 B asset, 2026-12-07)
   - [ ] Faz 2: mini menü (`0`) + aralık ekranı + config
   - [ ] Faz 3: tarama motoru (dur/devam, `3` atla, `9` kilitle, listede frekans, VFO'ya frekans + ton)
   - [ ] Faz 4: cihazda bekleme süresi ayarı + README

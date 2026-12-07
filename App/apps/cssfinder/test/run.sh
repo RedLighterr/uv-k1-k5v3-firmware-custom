@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 export MSYS_NO_PATHCONV=1
 docker run --rm -v "$(cd ../../../.. && pwd -W 2>/dev/null || pwd)":/w -w /w/App/apps/cssfinder/test uvk1-uvk5v3 sh -c '
   set -e
+  python3 ../gen_assets.py /tmp/cssfinder_assets.bin /tmp/cssfinder_assets.h >/dev/null
   for t in decode alias list; do
-    gcc -O1 -fno-builtin -w "-D_Static_assert(a,b)=" -o /tmp/$t $t.c
+    gcc -O1 -fno-builtin -w "-D_Static_assert(a,b)=" -I/tmp -o /tmp/$t $t.c
     echo "== $t"; /tmp/$t
   done'

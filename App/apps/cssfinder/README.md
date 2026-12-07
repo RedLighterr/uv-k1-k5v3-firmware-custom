@@ -50,7 +50,7 @@ turns on when a signal opens the squelch, then times out as usual.
 | `*` | Write the selected tone to the VFO, **TX only** (repeater access; RX is unchanged), and close |
 | `1` | Speaker on / off (saved; the squelch gates it) |
 | `2` | Clear the list |
-| `F` | Key map panel (any key closes it; detection goes on). `F:KEYS` on the main screen recalls it |
+| `F` | Key map panel: each key in a capsule with what it does, in the normal font. `UP`/`DOWN` or `F` turn the page (`KEYS 1/2` in the status bar), any other key closes it; detection goes on. `F:KEYS` on the main screen recalls it |
 | `EXIT` | Close without writing |
 
 The write goes to the current VFO as a keypad entry would; the rest of the VFO
@@ -98,7 +98,7 @@ matching, and the tone list (`test/run.sh`, Docker).
 ./compile-app.sh cssfinder
 ```
 
-`build/Apps/CSSFinder.app`, 2816 B of 4096 B (v0.1), no assets.
+`build/Apps/CSSFinder.app`, 2872 B of 4096 B (v0.1), plus 133 B of assets (the key map texts, `gen_assets.py`).
 
 ## Credits and licence
 

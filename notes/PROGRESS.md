@@ -2,6 +2,23 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — CSS Finder tarama planı Faz 1: okunur tuş paneli
+
+Plan commit'lenip push'landı (`b4aadc73`). Faz 1 commit'lenmedi.
+- **Asset altyapısı:** `cssfinder/gen_assets.py` oluşturuldu. `build.sh` 4 adımlı oldu (assets → compile → objcopy → pack `--assets`). Panel metinleri `table(..., stride=)` ile üretiliyor; sığmayan metin derlemeyi durduruyor, böylece NUL sorunu derleme anında yakalanıyor.
+- **Panel:**
+  - Normal (7 px) font, sayfa başına 7 satır.
+  - Tuş adı x 0–39 arasında ortalanmış. İlk denemede firmware'in `UI_PrintStringSmallNormalInverse` stiliyle ters (içi dolu) kapsül vardı. Kullanıcı isteğiyle önce **sadece çerçeve** oldu (8 px satırda, bit 7 kenar). Ardından "1 px padding olsun" istendi. Yazı API'si yalnızca 8 px satırlara bastığı için her satır önce son fb satırına (scratch, line 6) basılıyor, yığındaki bir tampona kopyalanıyor ve hücre üstü + 2 px konumuna kaydırılarak OR'lanıyor (APRS RX'in kaydırma yöntemi). Hücre 10 px: kenar, 1 px boşluk, 7 px yazı, 1 px boşluk; alt kenar sonraki hücrenin üstüyle ortak. Hücreler `draw_rect` ile çiziliyor (içi boş). Bu nedenle sayfa başına 5 tuş sığıyor; 7 tuş = 2 sayfa (`KEYS 1/2`). Kod 2872 → **2992 B**.
+  - Kullanıcı: "güzel". Ek istek: başka sayfa olduğunu gösteren yukarı/aşağı ok. Sağ kenarda FoxHunt / APRS işaretleri (5×3 px) eklendi: ▲ sağ üstte (y=1, önceki sayfa varsa), ▼ sağ altta (y=51, sonraki sayfa varsa). Açıklama metinleri 12 → **11 karakter** (x 44–120). Okla çakışmama ve okun iki satıra bölünmemesi `_Static_assert` ile kontrol ediliyor. Kod **3084 B**, asset 126 B.
+  - Açıklama x=44'ten başlıyor, en fazla 12 karakter.
+  - Sayfa bilgisi durum çubuğunda başlığın yerinde (`KEYS 1/1`).
+  - Panelde UP/DOWN ve F sayfa değiştiriyor, diğer tuşlar kapatıyor.
+- Host testleri: `run.sh` asset başlığını Docker içinde `/tmp`'ye üretiyor ve `-I/tmp` ile derliyor; repo'ya dosya yazılmıyor.
+- Boyut: kod 2816 → **2872 B**, asset 133 B. Uyarı yok, testler temiz.
+
+**Doğrulanmadı**
+- (Kullanıcı cihazda doğruladı: "çalışıyor".)
+
 ## 2026-12-07 — CSS Finder tarama modu: soru-cevap ve plan
 
 Kullanıcı: iki frekans arasında app'te verilen adımlarla tarama, sinyal gelenin tonunu çözme; `F` panelinin okunaklı olması. Yalnızca inceleme ve plan yapıldı: [CSS_FINDER_SCAN_PLAN.md](CSS_FINDER_SCAN_PLAN.md).
