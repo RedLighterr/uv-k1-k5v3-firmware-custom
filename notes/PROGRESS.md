@@ -2,6 +2,18 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-08 — Melody Box'a Neyim Var Ki
+
+> Sonuç: cihazda çalışıyor (kullanıcı); commit'lenip `origin`'e push'landı.
+
+Kullanıcı: Med Cezir cihazda çalışıyor, "commit at" (commit `edafc853`); "Neyim Var Ki" piyano notası (6 ekran görüntüsü, ♩=90, 48 ölçü, iki porte de sol anahtarı). Ekran görüntüleri PyMuPDF ile büyütülüp elle okundu.
+- 48 ölçünün hepsi aynı 4 ölçülük cümle. Sol el sekizlik arpej: C#m (C#3 G#3 C#4 G#3 E4 …), F#m (F#2 …), B (B2 …), A (A2 …). Sağ el: `C#5:4 E5:8 F#5:8 G#5:4 A5:8 G#5:8 | F#5:4. G#5:8 E5:4 D#5:8 C#5:8 | D#5:4 D#5:8 E5:8 F#5:4 A5:4 | C#6:2 E6:4 D#6:4`. Notada bazı sesler bemol yazılmış (Db, Ab), diyez olarak yazıldı; ölçü içinde değiştirici devam ediyor (3. ölçüde ikinci D de D#).
+- Tek ses: giriş olarak 4 ölçü yalnız sol el arpeji, sonra sağ el melodisi 3 kez (altındaki arpej yok); loop bütünü tekrarlıyor. `melodybox/neyimvarki.py`, 16 ölçü, F#2–E6 (geniş şarkı). Melody Box asset **2753 B**. Commit'lenmedi.
+
+**Düzeltme (aynı gün):** kullanıcı: "bar 4 sonuna kadar olan kısım notada yok" (sol el arpejini tek başına giriş yapmıştık). Giriş kaldırıldı: yalnız sağ el melodisi, notadaki gibi 48 ölçü (12 tekrar; ölçü numaraları notayla aynı). C#5–E6, artık dar şarkı. Melody Box asset **2969 B**. Arpej dosyada referans olarak duruyor, çalınmıyor.
+
+**Doğrulanmadı**: cihazda; sayfa okuması (özellikle 4. ölçünün ek çizgili notaları C#6/E6/D#6).
+
 ## 2026-12-08 — Melody Box'a Med Cezir (akorlardan arpej)
 
 > Sonuç: keman gibi hâli cihazda çalışıyor (kullanıcı), commit'lendi.
