@@ -64,16 +64,18 @@ Profil (çağrı işareti, SSID, konum, yol, sembol, yorum) orijinalinde olduğu
 
 ## Handoff protokolü (1 baytlık mesajlar, `aprslink_profile.h`)
 
+Faz 1'de uygulandı:
+
 | Kimden → kime | Mesaj | Anlamı |
 |---|---|---|
-| Link → Link TX | `LINK_CMD_SEND` | Profildeki paketi gönder, sonucu Link'e döndür |
-| Link → Link TX | `LINK_CMD_SETTINGS` | Ayar ekranını aç; EXIT'te Link'e dön |
-| Link TX → Link | `LINK_RET_SENT` | Gönderildi |
-| Link TX → Link | `LINK_RET_DENIED`, + `tx_state` kodu | TX izni yok (frekans/kilit vb.) |
-| Link TX → Link | `LINK_RET_NOCALL` | Geçerli çağrı işareti yok |
-| Link TX → Link | `LINK_RET_NONE` | Ayar ekranından dönüş |
+| Link → Link TX | `{LINK_CMD_SEND}` (1 B) | Profildeki paketi gönder, sonucu Link'e döndür |
+| Link → Link TX | mesajsız | Ayar ekranını aç (Link'te 0 tuşu); EXIT'te Link'e dön |
+| Link TX → Link | `{sonuç, tx_state kodu}` (2 B, `LINK_RET_LEN`) | sonuç: `LINK_RET_SENT` 0 / `LINK_RET_DENIED` 2 / `LINK_RET_NOCALL` 3. Bunlar TX'in `ST_*` değerleriyle aynı (`_Static_assert`) |
+| Link TX → Link | mesajsız | Ayar ekranından EXIT ile dönüş |
 | Link TX → Link Ed | `APRS_HANDOFF_EDIT_RETURN` (mevcut) | Ed'den çıkınca TX'e dön |
 | Link Ed → Link TX | mesajsız (mevcut) | TX ayar modunda açılır |
+
+Link, `handoff_read` dönüş değerine bakarak ayırt eder: −1 menüden açılış, 0 ayar ekranından dönüş, 2 gönderim sonucu.
 
 Kurallar:
 - Link TX **her zaman** Link'e döner (`handoff("APRS Link", …)`). Link yüklü değilse `handoff` false döner ve TX menüye çıkar.
@@ -95,9 +97,9 @@ Kurallar:
 
 ## APRS Link TX (TX kopyası) — değişiklikler
 
-1. Açılışta `handoff_read` ile komut okunur:
-   - `LINK_CMD_SEND`: arayüz gösterilmeden (ya da yalnızca `TRANSMIT` ekranıyla) `send()` çalışır, sonuç koduyla `handoff("APRS Link", …)` çağrılır ve app çıkar.
-   - `LINK_CMD_SETTINGS` ya da mesaj yok: mevcut ekran açılır (seviye `1`, twist `2`, görünüm `*`, Ed'e geçiş `0`, kaydırma). EXIT ayarları kaydeder ve Link'e döner.
+1. Açılışta `handoff_read` ile komut okunur (**Faz 1'de yapıldı**):
+   - `LINK_CMD_SEND`: `send()` çalışır (gönderim sırasında `TRANSMIT` ekranı görünür), sonuç `handoff("APRS Link", {status, deny}, 2)` ile döndürülür ve app çıkar. Bu modda **`cfg_save` yapılmaz**, yani her gönderimde flash'a yazılmaz.
+   - Mesaj yok: mevcut ekran açılır (seviye `1`, twist `2`, görünüm `*`, Ed'e geçiş `0`, kaydırma). EXIT ayarları kaydeder ve `handoff("APRS Link", NULL, 0)` ile Link'e döner.
 2. **Beacon zamanlayıcısı (tuş 3) kaldırılır** (onaylandı). Periyodik beacon gerekirse orijinal APRS TX kullanılır.
 3. Ayar ekranında `PTT`/`MENU` ile doğrudan gönderim **kalır** (onaylandı): seviye/twist denemesi için kanal beklenmeden gönderilir, sonra ayar ekranında kalınır.
 4. Config magic değeri **değişmez**: app config'i slot başına ve sahip adıyla tutulduğu için (`APP_CFG_OWNER`) orijinal TX ile karışmaz (Faz 0'da doğrulandı).

@@ -2,6 +2,24 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — APRS Link Faz 1: Link TX gönder-ve-dön
+
+Faz 0 kullanıcı tarafından cihazda doğrulandı, commit'lenip push'landı (`4eadb7b0`). Faz 1 commit'lenmedi.
+- `aprslink_profile.h`: handoff protokol sabitleri eklendi (`LINK_CMD_SEND`, `LINK_RET_SENT/DENIED/NOCALL`, `LINK_RET_LEN`).
+- `aprslinktx_app.c`:
+  - Açılışta `handoff_read` okunuyor. `LINK_CMD_SEND` gelirse paket gönderiliyor, `{status, tx_state kodu}` APRS Link'e döndürülüyor ve app çıkıyor. Bu modda `cfg_save` yok.
+  - Ayar modunda EXIT, `handoff("APRS Link", NULL, 0)` ile Link'e döndürüyor. Link yüklü değilse menüye çıkılıyor.
+  - Ayar modunda PTT/MENU ile test gönderimi kaldı; kanal beklenmiyor.
+  - Beacon zamanlayıcısı tamamen kaldırıldı: `IV_MIN`, `iv`, `due`, `arm()`, 3 tuşu, geri sayım kapsülü ve `sub()`. Config 4 bayt oldu (magic `0xAA`, seviye, twist, görünüm). A8/A9 formatlarından dönüştürme kodu da kaldırıldı; bu kopyanın öyle bir config'i hiç olmadı.
+  - Sonuç kodu, TX'in `ST_*` durumunun kendisi; uyum `_Static_assert` ile korunuyor.
+- Derleme: Link TX **3300 → 3104 B** (−196). Uyarı yok. Link Ed değişmedi (3368 B).
+- Plan dosyasındaki protokol tablosu gerçek uygulamaya göre güncellendi. Ayrı bir `LINK_CMD_SETTINGS` gerekmedi: mesajsız açılış zaten ayar modu.
+
+**Cihaz testi (kullanıcı, 2026-12-07):** "her şey çalışıyor". Doğrulananlar: menü → Link TX → EXIT → APRS Link; 0 → Link Ed → EXIT → Link TX; PTT test gönderimi; 3 tuşunun etkisiz olması.
+
+**Doğrulanmadı**
+- Gönder modu: Faz 2'de APRS Link komutu gönderince test edilecek.
+
 ## 2026-12-07 — APRS Link Faz 0: kopyalar ve yeniden adlandırma
 
 Plan commit'lenip push'landı (`16915cde`), ardından Faz 0 yapıldı. Bu iş commit'lenmedi.

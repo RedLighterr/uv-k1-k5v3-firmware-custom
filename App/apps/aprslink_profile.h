@@ -29,6 +29,17 @@
 #define APRS_EDIT_APP_NAME        "APRS Link Ed"
 #define APRS_HANDOFF_EDIT_RETURN  1u
 
+/* APRS Link hand-off protocol (notes/APRS_LINK_PLAN.md).
+ * APRS Link -> APRS Link TX: one command byte. No message (or a menu launch)
+ * opens the settings screen.
+ * APRS Link TX -> APRS Link: after LINK_CMD_SEND, two bytes {result, tx_state
+ * denial code}; from the settings screen, an empty message. */
+#define LINK_CMD_SEND             1u
+#define LINK_RET_SENT             0u  /* == APRS Link TX ST_IDLE   */
+#define LINK_RET_DENIED           2u  /* == APRS Link TX ST_DENIED */
+#define LINK_RET_NOCALL           3u  /* == APRS Link TX ST_NOCALL */
+#define LINK_RET_LEN              2u
+
 _Static_assert(APRS_PROFILE_POS + APRS_POS_DIGITS == APRS_PROFILE_COMMENT &&
                APRS_PROFILE_COMMENT + APRS_COMMENT_MAX == APRS_PROFILE_CALL_LEN &&
                APRS_PROFILE_CALL + APRS_CALL_MAX == APRS_PROFILE_LEN,

@@ -17,9 +17,17 @@
  */
 
 /*
+ * APRS Link TX - the sender of the APRS Link family. Two modes, chosen by the
+ * hand-off message at launch (aprslink_profile.h):
+ * - LINK_CMD_SEND from APRS Link: send one frame, hand the result back to APRS
+ *   Link and return at once, without saving the config (no flash write per send);
+ * - otherwise (APRS Link key 0, APRS Link Ed's return, the menu): the settings
+ *   screen below; EXIT hands back to APRS Link.
+ * Changes from APRS TX 1.7: the two modes above, EXIT back to APRS Link, and no
+ * beacon timer (key 3) - APRS Link sends on demand only.
+ *
  * APRS TX - sends one APRS position frame (AX.25 UI frame, Bell 202 AFSK
- * 1200 bauds) on the TX VFO at each press of PTT or MENU, and again at a fixed
- * interval when the beacon timer is on (key 3).
+ * 1200 bauds) on the TX VFO at each press of PTT or MENU.
  *
  * The source is the profile callsign, or the boot-message callsign when the
  * profile leaves it empty, with an SSID;
@@ -38,17 +46,10 @@
  * Keys (UV-K5 and UV-K1): PTT or MENU send · UP/DOWN (held) scroll the frame
  *   1 px per loop · 1 / F then 1 tone level up / down (deviation, REG_70 gain
  *   10-127) · 2 / F then 2 twist up / down: 2200 Hz gain = level x (8 + tw) / 8,
- *   tw -4..+8 (-6..+6 dB), for a receiver's de-emphasis · 3 beacon interval
- *   (off, 1, 5, 15, 30, 60 min), F then 3 beacon off · 0 open APRS Edit, whose
- *   top-level EXIT saves and returns here · * scroll view / compact view · EXIT
- *   quit. F as FoxHunt's: the next key goes down, an icon in the status bar
- *   while armed. Level, twist, view and interval are saved on exit.
- *
- * Beacon: while an interval is set, the time left before the next frame counts
- * down in a status-bar capsule ("4:32") and the frame is sent when it reaches
- * zero. The countdown restarts from the whole interval at launch, at each
- * change of interval and at each send, manual ones included: nothing goes on
- * the air right at launch.
+ *   tw -4..+8 (-6..+6 dB), for a receiver's de-emphasis · 0 open APRS Link Ed,
+ *   whose top-level EXIT saves and returns here · * scroll view / compact view
+ *   · EXIT back to APRS Link. F as FoxHunt's: the next key goes down, an icon in
+ *   the status bar while armed. Level, twist and view are saved on exit.
  */
 
 #include <stdint.h>
@@ -96,15 +97,15 @@
                               their place while armed; not while transmitting:
                               the capsule ends at x = 72                           */
 #define CFG_MAGIC   0xAAu
-#define CFG_A9      0xA9u  /* former layout: magic, level, twist, view        */
-#define CFG_A8      0xA8u  /* older layout: the view at byte 11               */
-#define CFG_LEN     5u     /* magic, level, twist, view, beacon interval */
-#define CFG_LOAD_LEN 13u   /* also reads the former layouts for migration */
+#define CFG_LEN     4u     /* magic, level, twist, view (APRS TX's byte 4, the
+                              beacon interval, is no longer read or written) */
 #define LOOP_MS     40u
 #define REFRESH_LOOPS 125u /* a redraw every 5 s without a key (battery)       */
-#define BEACON_LOOPS 20u   /* every 0.8 s while the beacon counts down: no second skipped */
 
 enum { ST_IDLE = 0, ST_TX, ST_DENIED, ST_NOCALL, ST_NOEDIT };
+/* The send result handed to APRS Link is the status itself. */
+_Static_assert(ST_IDLE == LINK_RET_SENT && ST_DENIED == LINK_RET_DENIED &&
+               ST_NOCALL == LINK_RET_NOCALL, "APRS Link result codes");
 
 /* The app state in one struct: a function loads one base address instead of one
  * literal-pool word per global. Bytes, then the halfword, then words, so every
@@ -120,12 +121,11 @@ static struct {
     uint8_t  tick;                     /* loops since the last draw()             */
     uint8_t  top, lim, vrow;           /* scroll (px) and its limit, row being drawn */
     uint8_t  cw;                       /* view: 0 scroll, CW_COMPACT compact      */
-    uint8_t  iv;                       /* beacon interval, index in IV_MIN: 0 off */
+    uint8_t  deny;                     /* the last tx_state() refusal code        */
     uint16_t sent;                     /* frames sent                             */
     const app_api_t *A;
     uint8_t *frm;                      /* the frame (app_main's stack)            */
     uint32_t tPrev, tCyc, next;        /* SysTick cycle counter, next bit edge    */
-    uint32_t due;                      /* ticks_ms of the next beacon frame       */
     uint8_t  pos[POS_DIGITS];          /* the position sent                       */
     char     call[CALL_MAX];            /* empty profile call falls back to boot   */
     uint8_t  callLen;
@@ -142,11 +142,6 @@ void *memcpy(void *d, const void *s, size_t n) {
 
 /* ---- formatting ---- */
 static char *put(char *o,const char *s){ while(*s)*o++=*s++; return o; }
-/* Formatting by repeated subtraction: no division. Values printed stay below 100000. */
-static uint8_t sub(uint32_t *v,uint32_t d){ uint8_t q=0; while(*v>=d){ *v-=d; q++; } return q; }
-/* Beacon intervals in minutes, cycled by key 3; index 0 is off. */
-static const uint8_t IV_MIN[]={0u,1u,5u,15u,30u,60u};
-#define IV_COUNT    (sizeof IV_MIN)
 /* The resident formatter (API level 3). One local stub keeps every call a
  * plain bl: the service lies past the ldr immediate range of the table. */
 __attribute__((noinline))
@@ -324,16 +319,6 @@ static void draw(void){
     A->print_inverse(s+T_TITLE,2,0,true,true,(uint8_t)(2u+T_TITLE_CHARS*4u));
     if(g.status==ST_TX)                  /* a second capsule while on the air */
         A->print_inverse(s+T_TX,TX_CAPS_X,0,true,true,(uint8_t)(TX_CAPS_X+T_TX_CHARS*4u));
-    else if(g.iv){                       /* beacon: time left, "4:32" */
-        int32_t ms=(int32_t)(g.due-A->ticks_ms());
-        uint32_t v=ms>0?(uint32_t)ms:0u;
-        o=puti(str,sub(&v,60000u));
-        *o++=':';
-        uint8_t sec=sub(&v,1000u), ten=0;
-        while(sec>=10u){ sec=(uint8_t)(sec-10u); ten++; }
-        *o++=(char)('0'+ten); *o++=(char)('0'+sec); *o='\0';
-        A->print_inverse(str,TX_CAPS_X,0,true,true,(uint8_t)(TX_CAPS_X+(uint8_t)(o-str)*4u));
-    }
     if(g.fArm)                           /* F armed, as FoxHunt / FM / Beacon */
         A->asset_read(BMP_F,A->status_line+F_X,BMP_F_LEN);
     A->draw_battery();
@@ -420,16 +405,11 @@ static void draw(void){
     A->blit_full();
 }
 
-/* ---- beacon timer ---- */
-/* The next beacon frame is one whole interval from now. */
-static void arm(void){ g.due=g.A->ticks_ms()+(uint32_t)IV_MIN[g.iv]*60000u; }
-
 /* ---- one frame on the air ---- */
 static void send(void){
     const app_api_t *A=g.A;
-    arm();                               /* also when refused: no retry at each loop */
     if(!g.flen){ g.status=ST_NOCALL; return; }
-    if(A->tx_state()){ g.status=ST_DENIED; return; }
+    if((g.deny=A->tx_state())!=0u){ g.status=ST_DENIED; return; }
     g.status=ST_TX;
     draw();
 
@@ -467,8 +447,11 @@ static void handleKeys(void){
     if(key==APP_KEY_F){ g.fArm=!g.fArm; return; }
     bool back=g.fArm;                    /* F then a key: it goes backwards (down) */
     g.fArm=false;
-    if(key==APP_KEY_EXIT) g.running=false;
-    else if(key==APP_KEY_MENU||key==APP_KEY_PTT) send();
+    if(key==APP_KEY_EXIT){
+        g.running=false;
+        A->handoff(APRS_LINK_APP_NAME,NULL,0u);   /* back to APRS Link; the menu if absent */
+    }
+    else if(key==APP_KEY_MENU||key==APP_KEY_PTT) send();   /* test send, no channel wait */
     else if(key==APP_KEY_0){
         const uint8_t request=APRS_HANDOFF_EDIT_RETURN;
         if(A->handoff(APRS_EDIT_APP_NAME,&request,sizeof request)) g.running=false;
@@ -481,10 +464,6 @@ static void handleKeys(void){
     else if(key==APP_KEY_2){
         if(back){ if(g.tw>TW_MIN) g.tw--; }
         else if(g.tw<TW_MAX) g.tw++;
-    }
-    else if(key==APP_KEY_3){             /* next interval; F then 3: beacon off */
-        g.iv=(back || g.iv>=IV_COUNT-1u)?0u:(uint8_t)(g.iv+1u);
-        arm();
     }
     else if(key==APP_KEY_STAR){ g.cw^=CW_COMPACT; g.top=0; }   /* the view */
 }
@@ -517,25 +496,35 @@ static bool loadProfile(void){
 __attribute__((section(".text.entry"),used))
 void app_main(const app_api_t *api){
     uint8_t frm[FRAME_MAX];      /* on the stack: the 4 KiB overlay also holds .bss */
-    uint8_t c[CFG_LOAD_LEN];
+    uint8_t c[CFG_LEN];
+    uint8_t cmd=0;
     g.A=api;
     g.frm=frm;
     g.prevKey=APP_KEY_INVALID;   /* the rest of g starts at 0 (overlay zeroed by the loader) */
     g.lvl=LVL_DEF;
+    /* Read once, before any handoff(): -1 from the menu, 0 from APRS Link Ed's
+     * return or APRS Link's key 0, 1 with LINK_CMD_SEND. */
+    const bool sendMode=api->handoff_read(&cmd,1u,NULL)>=1 && cmd==LINK_CMD_SEND;
     const bool profileOk=loadProfile();
-    api->cfg_load(c,CFG_LOAD_LEN);
-    /* The former layouts carry no interval: their byte 4 is stale data, so the
-     * beacon stays off until this layout is saved. */
-    if(c[0]>=CFG_A8 && c[0]<=CFG_MAGIC){
+    api->cfg_load(c,CFG_LEN);
+    if(c[0]==CFG_MAGIC){
         if(c[1]>=LVL_MIN && c[1]<=LVL_MAX) g.lvl=c[1];
         if((int8_t)c[2]>=TW_MIN && (int8_t)c[2]<=TW_MAX) g.tw=(int8_t)c[2];
-        if(c[c[0]==CFG_A8?11u:3u]==CW_COMPACT) g.cw=CW_COMPACT;
-        if(c[0]==CFG_MAGIC && c[4]<IV_COUNT) g.iv=c[4];
+        if(c[3]==CW_COMPACT) g.cw=CW_COMPACT;
     }
     if(profileOk) build();
     if(!g.flen) g.status=ST_NOCALL;
     api->backlight_on();
-    arm();                       /* a saved interval counts down from now */
+
+    if(sendMode){
+        /* APRS Link already waited for a clear channel: send now (the TRANSMIT
+         * screen while on the air), report, and go back. Nothing changed the
+         * settings, so no cfg_save: no external-flash write per frame. */
+        send();
+        const uint8_t r[LINK_RET_LEN]={g.status,g.deny};
+        api->handoff(APRS_LINK_APP_NAME,r,sizeof r);
+        return;
+    }
 
     g.running=true;
     g.redraw=true;
@@ -545,16 +534,13 @@ void app_main(const app_api_t *api){
         /* The screen only changes on a key (or a send it starts): redraw then,
          * and every 5 s for the battery, not at each loop. The state stays in g:
          * locals here would live on the stack across the inlined calls. */
-        /* Beacon: the frame goes when the countdown ends, and the countdown is
-         * redrawn about once a second meanwhile. */
-        if(g.iv && (int32_t)(api->ticks_ms()-g.due)>=0){ send(); g.redraw=true; }
-        if(++g.tick>=(g.iv?BEACON_LOOPS:REFRESH_LOOPS)) g.redraw=true;
+        if(++g.tick>=REFRESH_LOOPS) g.redraw=true;
         if(g.redraw){ g.redraw=false; g.tick=0; draw(); }
         api->battery_sample();
         api->delay_ms(LOOP_MS);
         api->backlight_update();     /* normal BLTime timeout; keys re-arm it */
     }
 
-    c[0]=CFG_MAGIC; c[1]=g.lvl; c[2]=(uint8_t)g.tw; c[3]=g.cw; c[4]=g.iv;
+    c[0]=CFG_MAGIC; c[1]=g.lvl; c[2]=(uint8_t)g.tw; c[3]=g.cw;
     api->cfg_save(c,CFG_LEN);
 }
