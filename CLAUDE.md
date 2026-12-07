@@ -88,4 +88,5 @@ Detaylar (yükleme, test) → [notes/WORKFLOW.md](notes/WORKFLOW.md).
 - [notes/OVERLAY_NOTLARI.md](notes/OVERLAY_NOTLARI.md) — overlay app teknik referansı
 - [notes/WORKFLOW.md](notes/WORKFLOW.md) — derleme / yükleme / test akışı
 - [notes/APRS_LINK_PLAN.md](notes/APRS_LINK_PLAN.md) — APRS RX+TX handoff köprüsü (APRS Link) planı ve kararları
+- [notes/RANGE_TEST_PLAN.md](notes/RANGE_TEST_PLAN.md) — Range Test (ping-pong bağlantı testi + mesafe deneyi) planı
 - [README.md](README.md) — upstream firmware'in kendi README'si (özellikler, sürüm notları)

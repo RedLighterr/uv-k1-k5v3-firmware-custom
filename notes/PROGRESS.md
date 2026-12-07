@@ -2,6 +2,92 @@
 
 Proje ilerleme günlüğü. En yeni kayıt en üstte. Her task tamamlandığında buraya bir kayıt eklenir: ne yapıldı, hangi kararla, neyin **doğrulanmadığı**.
 
+## 2026-12-07 — Range Test planı
+
+Kullanıcı: iki telsizde aynı app olsun; biri PTT'ye basınca ping atsın, diğeri hemen cevap versin, gidiş-dönüş süresinden mesafe ölçülsün. Plan yazıldı: [RANGE_TEST_PLAN.md](RANGE_TEST_PLAN.md). Kod yazılmadı.
+- Değerlendirme: 1 µs gidiş-dönüş hatası = 150 m. BK4829 FSK modemi 1200 bps (bit = 833 µs); paket sonu ile zaman ölçmek tahminen ±7–15 km hata verir.
+- Önerilen "başka yol": paketten sonra saf bir ton gönderilir, alıcı bunu `af_capture` ile zaman damgalı örnekler ve tonun fazını ölçer (teorik ~0,3 µs). Aynı ton, işlemci saatini kalibre etmeye de yarar. Pong'a B'nin bekleme süresi yazılır ve iki telsiz yan yana iken 0 m kalibrasyonu yapılır.
+- Kaynaktan öğrenilenler:
+  - v6.3.0 BEAM2: `beam_send/rx` NULL; FSK'yı app kendisi sürüyor.
+  - `beam_prepare` sabit bir kanal kullanıyor; biz VFO frekansını kullanacağız.
+  - İşlemci saatini bootloader kuruyor, kaynağı bilinmiyor (`Core/Src/main.c:70`). HSI ise %1'e varan hata olabilir.
+- Uygulamada önce bağlantı testi yapılacak (iki yönlü RSSI, kayıp). Mesafe ölçümü deney ve karar noktalarıyla ilerleyecek.
+
+**Doğrulanmadı:** tablodaki tüm kesinlik tahminleri, ton üretecinin başlangıç fazının tekrarlanabilirliği, saat kaynağı, 4 KiB'a sığma.
+
+## 2026-12-07 — Fikir havuzuna yeni app'ler
+
+Kullanıcıyla yeni app fikirleri konuşuldu. Upstream'de zaten olanlar elendi (APRS, AIS, ACARS, POCSAG, SSTV, radyosonda, CW, FoxHunt, Sig Finder, AF Scope/Spectro, ToneCall, Beacon). TODO fikir havuzuna iki fikir eklendi:
+- **DTMF / SelCall Decoder**: BK4829'un donanım dedektörü kullanılacak (REG_24). Upstream'de alım tarafı yok.
+- **Anten hesaplayıcı**: saf hesap aracı.
+
+Kod yazılmadı. Diğer öneriler eklenmedi: aktivite kaydedici, bant planı, MDC1200, Morse eğitmeni, gürültü taraması. Kullanıcıya göre bunların çoğu zaten mevcut.
+
+## 2026-12-07 — CSS Scan: boş frekanslarda takılma
+
+Kullanıcı: "aşırı yavaş; sinyal gelmeden tone kontrolü yapmasın". Commit'lenmedi.
+- **Teşhis:** Adımlar hızlı, ama tarama boş frekanslarda duruyordu. Eşik `squelch açılma − 8` (−4 dB) idi. Firmware bu payı bir gürültü tabanı takibiyle birlikte kullanıyor; bizde o takip yok. Frekans değişiminden sonraki gürültü eşiği geçiyordu. Durunca da "sinyal bittikten 2 s sonra devam" kuralı işliyordu, ama squelch hiç açılmadığı için her yanlış duruş 2 s sürüyordu. CSS okuma zaten squelch'e bağlı; kullanıcının "ton kontrolü" sandığı şey bu bekleme.
+- **Düzeltme:**
+  - `SQ_MARGIN` 8 → **0**: adım, squelch açılma seviyesinin kendisinde duruyor.
+  - Yanlış duruşta hızlı devam (`FALSE_MS` 400): durunca `quietAt` önceden yaşlandırılmış olarak kuruluyor (`t0 − (RESUME_MS − FALSE_MS)`). Squelch açılmazsa 400 ms sonra devam ediliyor; açılırsa sıfırlanıyor ve sinyal bitince normal 2 s bekleniyor. Ek bayrak gerekmedi.
+  - Yer: `| 1u` kaldırıldı (değer pratikte 0 olamaz), `PTT: scan` → `PTT scan`.
+- Boyut **4096 / 4096 B (0 B boş)**. Testler 0 hata. **CSS Scan'de artık hiç yer yok**: bir sonraki değişiklik ancak bir şey çıkararak ya da metinleri asset'e taşıyarak yapılabilir.
+
+**Doğrulanmadı (cihaz)**
+- Eşiğin squelch seviyesinde olmasıyla zayıf sinyallerin kaçıp kaçmadığı; tarama hızının yeterli olup olmadığı.
+
+## 2026-12-07 — CSS Scan: 10 Hz giriş (PMR446), hızlı tarama, tampon taşması
+
+Kullanıcı: PMR446 kanalları 446.00625, 446.01875… gibi 6.25 kHz kaydırılmış; kHz girişiyle "sondaki sayılar" yazılamıyor. Ayrıca "tarama aşırı yavaş, telsiz normalde nasıl yapıyor?". Commit'lenmedi.
+- **10 Hz giriş:** Rakamlar `XXX.XXXXX` MHz kalıbını soldan dolduruyor, eksikler sıfır. Bu doğrudan 10 Hz birimindeki frekans (`44600625` = 446.00625; 9 rakamla 1 GHz ve üstü). `EDIT_MAX` 9, `commitEdit`'te ×100 yok.
+- **5 ondalıklı gösterim:** `putFreq` → `446.00625`. Küsurat + 100000 yazdırılıyor ve baştaki "1" noktaya çevriliyor, böylece sıfırlar korunuyor ve döngüye gerek kalmıyor. Bu, kodu **4092 → 4016 B**'a indirdi. Satır 2'deki aralık (19 karakter) normal fonta sığmadığı için tararken `Scanning` yazıyor; aralık menüde.
+- **Bulunan hata: liste satırında tampon taşması.** CSS Scan'de `g.s[24]` struct'ın son alanı. Satır `>` + frekans + ton + 21. sütuna boşluk + `x` + sayaç + NUL olduğu için sayaç ≥ 10'da 25–26 bayt ediyordu; taşma overlay'in sonuna, muhtemelen firmware RAM'ine yazıyordu. Düzeltme: satır iki `print_tiny` çağrısı, sayaç sabit x=88'de (`COUNT_X`); tampon en fazla 21 + NUL. CSS Finder / RL'de bu sorun yok (15. sütun).
+- **Hızlı tarama:** firmware'in `chFrScanner.c` ve Spectrum3D'nin `measure()` yöntemi. `stepRssi()`: glitch göstergesi (REG_63) < 200 olana kadar en fazla 50 okuma, ilk RSSI okuması atılıyor, sabit gecikme yok. `scanBatch()`: 50 ms boyunca art arda adım; eşiği geçen adım 1 ms sonra yeniden ölçülüyor (gürültü sıçraması elenir), doğrulanırsa duruluyor. Paketler arasında tuş ve ekran. Atlama ve sinyal sonrası devam artık frekansı kendisi ilerletmiyor (`g.stopped = false`), bir sonraki paket ilerletiyor; önceden bu durumlarda bir frekans fazladan atlanıyordu. Önceki yöntem: adım başına 40 ms + döngü yükü (≈ 20 adım/s).
+- Boyut **4088 B (8 B boş)**. Testler: `scan`'a PMR testi (446.00625 → 446.19375, 12.5 kHz, 15 adımda kanal 16, sonra başa dönüş), 5 ondalık biçim ve 10 Hz giriş eklendi; 0 hata.
+
+**Doğrulanmadı (cihaz)**
+- Gerçek tarama hızı; glitch beklemesiyle RSSI'nin K1'de güvenilir olduğu (Spectrum3D aynı yöntemi kullanıyor); PMR kanalında durup ton çözme.
+
+## 2026-12-07 — CSS Scan: RSSI ile durma, PTT tetik
+
+Kullanıcı cihazda denedi. İki sorun bildirdi: (1) sol altta RSSI sabit −132 dB, (2) hiçbir ayar yapılmadan tarama hemen başlıyor; "tetik tuşu mu yapsak, mandal olabilir". Commit'lenmedi.
+- **Teşhis (1):** Tarama, adımın sonunda squelch biti (REG_0C bit 1) açılınca duruyordu. Ama squelch'in kendi gecikmeleri var ve 40 ms'lik adımda oluşamıyor, bu yüzden tarama hiç durmuyordu. Ekrandaki RSSI de hep frekans yeni değiştiği anın gürültüsüydü (≈ −132 dB). Firmware'in hızlı tarayıcısı (`app/chFrScanner.c`) sinyali **RSSI ile** tespit ediyor: glitch beklemesi, RSSI iki kez okunup ilki atılıyor (`ScanFastReadRssi`), eşik `SquelchOpenRSSIThresh − 8` (`SCAN_FAST_SQUELCH_MARGIN`). Ayrıca `driver/bk4829.c` kontrol edildi: frekans yazma (REG_38/39) bizim `tune()` ile aynı; RSSI `REG_67 & 0x1FF`; squelch açılma eşiği `REG_78 <15:8>`, aynı birimde.
+- **Düzeltme (1):** Tararken `REG_67` iki kez okunuyor (ilki atılıyor). `RSSI + 8 ≥ g.thr` ise duruluyor. `g.thr` açılışta, herhangi bir frekans değiştirmeden önce `REG_78 >> 8`'den (VFO'nun squelch ayarı) alınıyor. Durunca squelch biti eskisi gibi CSS okumayı ve hoparlörü kontrol ediyor; squelch 2 s kapalı kalınca devam ediliyor. Glitch beklemesi eklenmedi (yer yok); 40 ms bekleme bunun yerini tutuyor.
+- **Düzeltme (2):** App açılınca **taramıyor**: VFO frekansında bekliyor (`g.f = rx_freq`, `rearm()`), satır 2'de `PTT: scan` yazıyor. **PTT** taramayı başlatıp durduruyor (app hiç yayın yapmıyor). Menüdeki Scan satırı da aynı işi görüyor. Tuş panelinde `PTT scan on/off` satırı var (asset).
+- **Yer:** 4116 B oldu (+20). Kesintiler: liste sayacındaki 999 sınırı kaldırıldı (16 bit, ulaşılmaz), "No tones yet" → "No tones", bant kontrolünden 18 MHz alt sınırı çıkarıldı (6 basamağa sıfır tamamlama sayesinde baştaki sıfırlar yazılmadan 100 MHz altına inilmiyor). Sonuç **4092 B (4 B boş)**, asset 582 B. Testler 0 hata.
+
+**Doğrulanmadı**
+- RSSI eşiğiyle taramanın sinyallerde gerçekten durduğu; eşiğin (squelch − 4 dB) çok mu hassas, çok mu sağır olduğu.
+
+## 2026-12-07 — CSS Scan: tarama ayrı app (Faz 2 + 3)
+
+Faz 1 commit'lenip push'landı (`c0d91a7c`). CSS Scan commit'lenmedi.
+- **Sınır sorunu:** Faz 2 (mini menü, Start/End girişi, config) CSS Finder'a eklenince kod **4244 B** oldu (+148 B fazla).
+  - API pointer'ı yerel değişkende tutuldu (awk betiğiyle 11 fonksiyon): −68 B.
+  - Derleyici inline bayrakları denendi; hiçbiri küçültmedi.
+  - Fonksiyon boyutları `nm --size-sort` ile ölçüldü (inline kapalı): Faz 2 ≈ 1.1 KB tutuyordu; `drawMenu` 268, `menuKey` 204, `putFreq` 100, `commitEdit` 100, `putEdit` 88, `bandOk` 84.
+- **Kullanıcı kararı:** "tarama ayrı app olsun". CSS Finder Faz 1 haliyle kaldı (`git checkout`, 3084 B). Faz 2 çalışması `App/apps/cssscan/`'e kopyalandı:
+  - Adı `CSS Scan`, başlığı `CSS SCAN`, dosyası `CSSScan.app`.
+  - Asset başlığı `cssscan_assets.h`, testleri `test/`.
+- **Tarama motoru:**
+  - `tune()`: REG_38/39 + `rearm()` (REG_30 kapat/aç, REG_51 tarama modu).
+  - `scanNext()`: adım, aralık sonunda başa dönme, kilitlileri atlama.
+  - `skipFreq()`: `3` atla, `9` kilitle (en fazla 8).
+  - Ana döngü: tararken her 40 ms'de (`SCAN_DWELL_MS`) squelch okunuyor; açıksa duruluyor; durunca 200 ms'de bir CSS okunuyor; squelch 2 s kapalı kalınca devam ediliyor.
+  - Liste kaydında frekans var; aynı ton farklı frekansta ayrı kayıt. VFO'ya `rx_frequency` + ton yazılıyor.
+  - Ekranda tararken büyük rakamlarla frekans (`draw_frequency`), satır 2'de aralık; listede `145.500 88.5 Hz x3`, alt satırda o anki frekans.
+  - Başlangıçta tarama açık.
+- **Sığdırma** (tarama motoruyla 4496 B → 4084 B):
+  - Özellik kaybettirmeyenler: ton tabloları asset'ten yığına (tek okuma, `tab_t`); liste (`h`) ve kilitler yığında, `g`'de pointer; kullanılmayan alanlar silindi; Start/End `commitEdit`'te sıralanıyor; satır 2'de "Carrier, no tone" → "Carrier".
+  - Kullanıcı onayıyla: tuş panelinde 1 px boşluk yok (çerçeve var, sayfada 7 satır); menüde Skip/Lock yok (`3`/`9` var); DCS ters adı yok ("DCS code"); frekans girişi noktasız (`1455`).
+  - Sonuç: **4084 B (12 B boş)** + 564 B asset.
+- **Host testleri** (`cssscan/test/run.sh`): `decode` (tablolar asset `.bin`'den, `tables.h`), `list` (frekanslı kayıtlar, beklenen çıktıyla karşılaştırma), **`scan`** (varsayılan aralık, kHz girişi, ters sıra, bant reddi, adım ve başa dönme, kilit atlama). Hepsi 0 hata. `alias` testi CSS Scan'den çıkarıldı.
+- README yazıldı: kullanım, ekran, tuşlar, menü, sınırlar (RF yolu, 40 ms/adım, SQL > 0, CSS Finder'dan çıkarılanlar).
+
+**Doğrulanmadı (cihaz)**
+- Taramanın gerçekten frekans değiştirdiği (REG_38/39 + REG_30) ve 40 ms beklemede squelch'in güvenilir okunduğu.
+- `draw_frequency` görünümü, sinyalde durma ve 2 s sonra devam, VFO'ya frekans + ton yazılması.
+
 ## 2026-12-07 — CSS Finder tarama planı Faz 1: okunur tuş paneli
 
 Plan commit'lenip push'landı (`b4aadc73`). Faz 1 commit'lenmedi.
